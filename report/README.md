@@ -1,6 +1,6 @@
 # Final TP1--TP2 report
 
-The compiled report is **15 pages**, including the cover, with 10 figures, 8 tables and 27 numbered equations. All pages were rendered and visually inspected.
+The compiled report is **15 pages**, including the cover, with 10 figures, 8 tables and unnumbered equations. All pages were rendered and visually inspected.
 
 Course: **Image reconstruction**  
 Team: **Olena Mikhailova, Narmeen Sabah Siddiqui, Gourab Roy, Ai Yamamoto**

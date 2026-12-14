@@ -12,7 +12,7 @@ We restore two blurred and noisy observations using the Wiener–Hunt method. TP
 - [LaTeX source](report/Wiener_Hunt_TP1_TP2_Report.tex), [source bibliography](report/references.bib), and [build instructions](report/README.md)
 - [Original combined DOCX report](TP1-TP2_Combined_Report_Wiener-Hunt_Narmeen_Siddiqui.docx)
 
-The final report covers every TP1 question, TP2's mandatory questions and optional Fourier proof, both practical implementations, verified MATLAB results, and their interpretation. It contains 10 figures, 8 tables and 27 numbered equations. The printed report omits the References and Reproducibility and question coverage sections; source attribution and run instructions remain in the repository documentation. The DOCX is retained as the earlier report; the final LaTeX/PDF incorporates the mathematical and statistical qualifications identified during verification.
+The final report covers every TP1 question, TP2's mandatory questions and optional Fourier proof, both practical implementations, verified MATLAB results, and their interpretation. It contains 10 figures, 8 tables and unnumbered equations. The printed report omits the References and Reproducibility and question coverage sections; source attribution and run instructions remain in the repository documentation. The DOCX is retained as the earlier report; the final LaTeX/PDF incorporates the mathematical and statistical qualifications identified during verification.
 
 ## Main results
 
