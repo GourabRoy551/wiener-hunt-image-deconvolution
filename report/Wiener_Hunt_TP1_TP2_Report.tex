@@ -53,7 +53,6 @@ pdfsubject={Image reconstruction -- supervised and unsupervised Wiener-Hunt deco
 Narmeen Sabah Siddiqui\\[2mm]
 Gourab Roy\\[2mm]
 Ai Yamamoto}\\[6mm]
-Master's programme --- IPCVAI\\
 Universit\'e de Bordeaux\\[3mm]
 14 December 2026
 \end{center}
@@ -61,7 +60,6 @@ Universit\'e de Bordeaux\\[3mm]
 \begin{abstract}
 We study the restoration of two blurred and noisy observations using the Wiener--Hunt method. In TP1, we derive the penalised least-squares estimator, implement it with two-dimensional Fourier transforms, and examine the influence of regularisation in the image and frequency domains. A reference-image evaluation gives minimum relative squared errors of 0.02024 and 0.03001 for Data1 and Data2. In TP2, we interpret the estimator through a Gaussian Bayesian model and use Gibbs sampling to estimate the noise and image precisions together with the image. With a first-difference prior, the posterior-mean errors are 0.04013 and 0.03206. Replacing the difference operator with a four-neighbour Laplacian improves them to 0.01701 and 0.02862. Our experiments show that automatic regularisation can approach the reference-based optimum, but its quality depends on the image prior. We also distinguish stable point estimates from precise posterior uncertainty and assess the sensitivity to sampling and initialisation choices.
 \end{abstract}
-\noindent\textbf{Scope.} This report addresses TP1 Questions 1--8 and TP2 Questions 1--6, the optional Question 7, and both practical implementations. All reported numerical results and figures are from our MATLAB calculations. We retain the supplied point spread functions and evaluate the reconstructions against the reference image only after estimation, except in the explicitly supervised study and the labelled initialisation experiment.
 
 \clearpage
 \section{Observation model and penalised least squares}
