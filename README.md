@@ -9,10 +9,10 @@ We restore two blurred and noisy observations using the Wiener–Hunt method. TP
 ## Final report
 
 - **[Read the final 15-page PDF](report/Wiener_Hunt_TP1_TP2_Report.pdf)**
-- [LaTeX source](report/Wiener_Hunt_TP1_TP2_Report.tex), [bibliography](report/references.bib), and [build instructions](report/README.md)
+- [LaTeX source](report/Wiener_Hunt_TP1_TP2_Report.tex), [source bibliography](report/references.bib), and [build instructions](report/README.md)
 - [Original combined DOCX report](TP1-TP2_Combined_Report_Wiener-Hunt_Narmeen_Siddiqui.docx)
 
-The final report covers every TP1 question, TP2's mandatory questions and optional Fourier proof, both practical implementations, verified MATLAB results, and their interpretation. It contains 10 figures, 8 tables, 27 numbered equations, and 5 references. The DOCX is retained as the earlier report; the final LaTeX/PDF incorporates the mathematical and statistical qualifications identified during verification.
+The final report covers every TP1 question, TP2's mandatory questions and optional Fourier proof, both practical implementations, verified MATLAB results, and their interpretation. It contains 10 figures, 8 tables and 27 numbered equations. The printed report omits the References and Reproducibility and question coverage sections; source attribution and run instructions remain in the repository documentation. The DOCX is retained as the earlier report; the final LaTeX/PDF incorporates the mathematical and statistical qualifications identified during verification.
 
 ## Main results
 
@@ -85,14 +85,14 @@ matlab -batch "addpath('report/scripts'); export_report_figures"
 
 The Python scripts use the standard library and format measured results; they do not replace the MATLAB experiments. The repository copy uses relative integrity-manifest paths so that verification remains portable after cloning.
 
-**Compile the final report** with MiKTeX or TeX Live, including `pdflatex` and `bibtex` on `PATH`:
+**Compile the final report** with MiKTeX or TeX Live, with `pdflatex` on `PATH`:
 
 ```powershell
 cd report
 .\build_report.ps1
 ```
 
-Keep `figures/`, `tables/`, `references.bib`, and the `.tex` file together. Raw data and MATLAB are not needed to compile the existing report assets.
+Keep `figures/`, `tables/`, and the `.tex` file together. Raw data and MATLAB are not needed to compile the existing report assets.
 
 ## Verification
 
@@ -102,4 +102,4 @@ See [REPORT_VERIFICATION.md](Lab2/verification/REPORT_VERIFICATION.md), [lab2_su
 
 ## Attribution
 
-This is a team coursework repository. Please credit all four contributors when referring to the report or results; a citation record is provided in [CITATION.cff](CITATION.cff). The assignment handouts and supplied data/helper functions are course materials, separately attributed in [CREDITS.md](CREDITS.md). The report's references distinguish these supplied materials from our calculations.
+This is a team coursework repository. Please credit all four contributors when referring to the report or results; a citation record is provided in [CITATION.cff](CITATION.cff). The assignment handouts and supplied data/helper functions are course materials, separately attributed in [CREDITS.md](CREDITS.md). The retained source bibliography and credits distinguish the supplied materials from our calculations.

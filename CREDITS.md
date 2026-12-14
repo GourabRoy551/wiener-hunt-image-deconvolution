@@ -20,7 +20,7 @@ Jean-François Giovannelli:
 
 `Enseigne/Deconv/` preserves the course-distributed `DataOne.mat`, `DataTwo.mat`, `MyFFT2.m`, `MyIFFT2.m`, `MyFFT2RI.m`, `RNDGamma.m`, and `RNDGauss.m`. The datasets contain the observations, reference image, and blur kernels used in both labs. No separate dataset release date or license was stated in the supplied files. The original helper comments and filenames are retained.
 
-These materials are attributed to their original course source; their inclusion does not assign their authorship to the team or apply a new blanket license to them. The original combined DOCX is retained as an earlier assignment report. The final team report and its references are in `report/`.
+These materials are attributed to their original course source; their inclusion does not assign their authorship to the team or apply a new blanket license to them. The original combined DOCX is retained as an earlier assignment report. The final team report and retained source bibliography are in `report/`; the bibliography is not printed in the report.
 
 ## Research references
 

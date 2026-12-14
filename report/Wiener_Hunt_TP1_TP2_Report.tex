@@ -35,7 +35,7 @@ pdfsubject={Image reconstruction -- supervised and unsupervised Wiener-Hunt deco
 \newcommand{\Var}{\operatorname{Var}}
 \newcommand{\Cov}{\operatorname{Cov}}
 \newcommand{\diag}{\operatorname{diag}}
-\newcommand{\source}{Our MATLAB calculations using the supplied course data~\cite{data}.}
+\newcommand{\source}{Our MATLAB calculations using the supplied course data.}
 \newcommand{\reportfig}[4]{\begin{figure}[!ht]\centering
 \includegraphics[width=#1\linewidth]{#2}\caption{#3}\label{#4}\end{figure}}
 
@@ -61,14 +61,14 @@ Universit\'e de Bordeaux\\[3mm]
 \begin{abstract}
 We study the restoration of two blurred and noisy observations using the Wiener--Hunt method. In TP1, we derive the penalised least-squares estimator, implement it with two-dimensional Fourier transforms, and examine the influence of regularisation in the image and frequency domains. A reference-image evaluation gives minimum relative squared errors of 0.02024 and 0.03001 for Data1 and Data2. In TP2, we interpret the estimator through a Gaussian Bayesian model and use Gibbs sampling to estimate the noise and image precisions together with the image. With a first-difference prior, the posterior-mean errors are 0.04013 and 0.03206. Replacing the difference operator with a four-neighbour Laplacian improves them to 0.01701 and 0.02862. Our experiments show that automatic regularisation can approach the reference-based optimum, but its quality depends on the image prior. We also distinguish stable point estimates from precise posterior uncertainty and assess the sensitivity to sampling and initialisation choices.
 \end{abstract}
-\noindent\textbf{Scope.} This report addresses TP1 Questions 1--8 and TP2 Questions 1--6, the optional Question 7, and both practical implementations~\cite{tp1,tp2}. All reported numerical results and figures are from our MATLAB calculations. We retain the supplied point spread functions and evaluate the reconstructions against the reference image only after estimation, except in the explicitly supervised study and the labelled initialisation experiment.
+\noindent\textbf{Scope.} This report addresses TP1 Questions 1--8 and TP2 Questions 1--6, the optional Question 7, and both practical implementations. All reported numerical results and figures are from our MATLAB calculations. We retain the supplied point spread functions and evaluate the reconstructions against the reference image only after estimation, except in the explicitly supervised study and the labelled initialisation experiment.
 
 \clearpage
 \section{Observation model and penalised least squares}
 \subsection{Data and forward model}
-The course distribution contains two $256\times256$ observations of the same reference brain image, two $7\times7$ point spread functions (PSFs), and the Fourier and sampling helpers~\cite{data}. We denote the image side length by $n=256$ and the number of pixels by $N=n^2=65\,536$. The files \texttt{DataOne.mat} and \texttt{DataTwo.mat} correspond to Data1 and Data2 in the handouts; their reference variable is \texttt{TrueImage}.
+The course distribution contains two $256\times256$ observations of the same reference brain image, two $7\times7$ point spread functions (PSFs), and the Fourier and sampling helpers. We denote the image side length by $n=256$ and the number of pixels by $N=n^2=65\,536$. The files \texttt{DataOne.mat} and \texttt{DataTwo.mat} correspond to Data1 and Data2 in the handouts; their reference variable is \texttt{TrueImage}.
 
-Following the observation model in TP1~\cite[p.~1, Eq.~(1)]{tp1},
+Following the observation model in TP1,
 \begin{equation}
  y_{i,j}=\sum_{p=-P}^{P}\sum_{q=-Q}^{Q}h_{p,q}x_{i-p,j-q}+e_{i,j},
  \qquad \bm y=H\bm x+\bm e.
@@ -77,7 +77,7 @@ Following the observation model in TP1~\cite[p.~1, Eq.~(1)]{tp1},
 Here $H$ represents the known blur. Blur suppresses rapid spatial changes, so recovering fine detail requires amplifying weak frequency components. Noise makes this inversion unstable.
 
 \subsection{Minimiser and uniqueness (TP1, Q1)}
-We minimise the criterion specified in TP1~\cite[Sec.~1.2]{tp1}:
+We minimise the criterion specified in TP1:
 \begin{equation}
  J(\bm x)=\norm{\bm y-H\bm x}_2^2+\mu\norm{D\bm x}_2^2,
  \qquad \mu\geq0.
@@ -110,7 +110,7 @@ For $\mu=0$ and square invertible $H$, Eq.~\eqref{eq:wh} reduces to $\widehat{\b
 \clearpage
 \section{Fourier solution and numerical implementation}
 \subsection{Circulant approximation (TP1, Q2)}
-Under periodic boundary conditions, convolution operators are diagonalised by the unitary discrete Fourier transform $F$. Replacing the Toeplitz operators by their circulant approximations gives~\cite[Sec.~1.2.1, Eqs.~(6)--(9)]{tp1}
+Under periodic boundary conditions, convolution operators are diagonalised by the unitary discrete Fourier transform $F$. Replacing the Toeplitz operators by their circulant approximations gives
 \begin{equation}
  \widetilde H=F^\dagger\Lambda_hF,\qquad
  \widetilde D=F^\dagger\Lambda_dF,\qquad F^\dagger F=FF^\dagger=I.
@@ -134,7 +134,7 @@ Here $Y=F\bm y$, $\widehat X=F\widehat{\bm x}$, and $R$ is the Fourier multiplie
 Thus each frequency requires a scalar division. The transforms cost $O(N\log N)$; no $N\times N$ matrix is formed. Periodicity can introduce wrap-around artefacts where opposite image borders do not agree.
 
 \subsection{Two-dimensional penalty and function (TP1, Q5)}
-We use the horizontal and vertical difference kernels prescribed in TP1~\cite[Sec.~2.3]{tp1}:
+We use the horizontal and vertical difference kernels prescribed in TP1:
 \begin{equation}
  d_c=\begin{bmatrix}0&0&0\\0&-1&1\\0&0&0\end{bmatrix},\quad
  d_r=\begin{bmatrix}0&0&0\\0&-1&0\\0&1&0\end{bmatrix},\quad
@@ -144,11 +144,11 @@ We use the horizontal and vertical difference kernels prescribed in TP1~\cite[Se
 At normalised frequencies $(\nu_x,\nu_y)$, this is
 $R=4\sin^2(\pi\nu_x)+4\sin^2(\pi\nu_y)$. It is zero at DC, so regularisation preserves the image mean when $H(0,0)=1$.
 
-Our function \texttt{deconvWH(y,h,mu,regType)} computes the padded and centred PSF transform with \texttt{MyFFT2RI}, constructs $R$, forms Eq.~\eqref{eq:filter}, multiplies it by \texttt{MyFFT2(y)}, and applies \texttt{MyIFFT2}. The image transform is \texttt{fftshift(fft2(y))/n}, which is unitary for these square images; the PSF transfer function is not divided by $n$~\cite{data}. The two conventions must be used together. For $\mu=0$, only numerically zero transfer bins are suppressed; small nonzero values are retained to expose the instability.
+Our function \texttt{deconvWH(y,h,mu,regType)} computes the padded and centred PSF transform with \texttt{MyFFT2RI}, constructs $R$, forms Eq.~\eqref{eq:filter}, multiplies it by \texttt{MyFFT2(y)}, and applies \texttt{MyIFFT2}. The image transform is \texttt{fftshift(fft2(y))/n}, which is unitary for these square images; the PSF transfer function is not divided by $n$. The two conventions must be used together. For $\mu=0$, only numerically zero transfer bins are suppressed; small nonzero values are retained to expose the instability.
 
 \clearpage
 \section{Observed images and spectra (TP1, Q3)}
-We first compare each observation with the reference and inspect its Fourier magnitude on linear and logarithmic scales, as requested in TP1~\cite[Sec.~2.2, Q3]{tp1}. Figure~\ref{fig:observations} uses the unitary transform consistently throughout this report. Spatial images share the reference display range; negative background fluctuations are therefore clipped in the display, although all numerical calculations use the original pixel values.
+We first compare each observation with the reference and inspect its Fourier magnitude on linear and logarithmic scales, as requested in TP1. Figure~\ref{fig:observations} uses the unitary transform consistently throughout this report. Spatial images share the reference display range; negative background fluctuations are therefore clipped in the display, although all numerical calculations use the original pixel values.
 
 \reportfig{1.0}{observations.pdf}{Observed and reference images, linear Fourier magnitude, and log-power spectra. Data1 is on the first row and Data2 on the second. Frequency axes are in cycles/pixel. \source}{fig:observations}
 
@@ -162,7 +162,7 @@ The high-frequency floor is consistent with the residual noise. With a unitary F
 
 \clearpage
 \section{Impulse responses and transfer functions (TP1, Q4)}
-Figure~\ref{fig:psfs} presents each spatial PSF as an image and a central profile, followed by its transfer function and a central frequency cut. These representations address the spatial and spectral comparisons required by TP1~\cite[Sec.~2.2, Q4]{tp1}.
+Figure~\ref{fig:psfs} presents each spatial PSF as an image and a central profile, followed by its transfer function and a central frequency cut. These representations address the spatial and spectral comparisons required by TP1.
 
 \reportfig{1.0}{psfs.pdf}{PSFs, central spatial profiles, transfer magnitudes and central frequency cuts. Row and column cuts coincide by square symmetry. The graded axes distinguish spatial offsets from normalised frequencies. \source}{fig:psfs}
 
@@ -193,7 +193,7 @@ For $\mu=0$, Eq.~\eqref{eq:filter} becomes $\widehat X=Y/H$ wherever $H\neq0$. T
  \widehat X=X^\star+E/H,
  \label{eq:inversenoise}
 \end{equation}
-shows explicitly that the noise is divided by the blur transfer function~\cite[Sec.~2.3, Q6]{tp1}. Figure~\ref{fig:inverse} displays both the automatic reconstruction range and the common reference range so that rescaling cannot hide the failure.
+shows explicitly that the noise is divided by the blur transfer function. Figure~\ref{fig:inverse} displays both the automatic reconstruction range and the common reference range so that rescaling cannot hide the failure.
 
 \reportfig{0.98}{inverse.pdf}{Unregularised reconstructions and their log-power spectra. Automatic display ranges reveal the very large Data2 excursions; the common display range allows direct comparison with the reference. \source}{fig:inverse}
 
@@ -212,7 +212,7 @@ We also tested the numerical conventions independently. Fourier-domain blur and 
 
 \clearpage
 \section{Influence of regularisation (TP1, Q7)}
-We vary $\mu$ logarithmically to observe the balance between inversion and smoothing~\cite[Sec.~2.3, Q7]{tp1}. The same display limits are retained across Fig.~\ref{fig:musweep}; Fig.~\ref{fig:freqsweep} shows how the filter and restored spectrum change.
+We vary $\mu$ logarithmically to observe the balance between inversion and smoothing. The same display limits are retained across Fig.~\ref{fig:musweep}; Fig.~\ref{fig:freqsweep} shows how the filter and restored spectrum change.
 
 \reportfig{1.0}{mu_sweep.pdf}{Restored images for logarithmically separated $\mu$ values, with $\Delta_2$ in each title. Data1 is above Data2. Small $\mu$ retains amplified noise; very large $\mu$ removes useful structure. \source}{fig:musweep}
 
@@ -224,7 +224,7 @@ From visual examination, we retain $\mu=0.03$ for Data1 and $0.01$ for Data2, fa
 
 \clearpage
 \section{Reference-based parameter selection (TP1, Q8)}
-We evaluate 201 parameters from $10^{-10}$ to $10^{10}$, following the three pixel-vector distances in TP1~\cite[Sec.~2.4]{tp1}:
+We evaluate 201 parameters from $10^{-10}$ to $10^{10}$, following the three pixel-vector distances in TP1:
 \begin{align}
  \Delta_2(\mu)&=\frac{\sum_{i,j}(\widehat x_{i,j}(\mu)-x^\star_{i,j})^2}
                          {\sum_{i,j}(x^\star_{i,j})^2},\notag\\
@@ -251,7 +251,7 @@ For both datasets, $\mu_\infty<\mu_2<\mu_1$. The maximum error is sensitive to i
 
 \clearpage
 \section{Optimal restorations and penalty comparison}
-Figure~\ref{fig:optimalimages} shows that the three optimal parameters lead to visibly different noise--detail compromises. We also investigate the alternative kernels provided in TP1~\cite[Sec.~2.3]{tp1}, retaining the same parameter grid and pixel-domain evaluation.
+Figure~\ref{fig:optimalimages} shows that the three optimal parameters lead to visibly different noise--detail compromises. We also investigate the alternative kernels provided in TP1, retaining the same parameter grid and pixel-domain evaluation.
 
 \reportfig{0.98}{oracle_images.pdf}{Reference images and restorations at the three grid-optimal parameters. Criterion 1 denotes $\Delta_2$, criterion 2 denotes $\Delta_1$, and criterion 3 denotes $\Delta_\infty$. Data1 is above Data2. \source}{fig:optimalimages}
 
@@ -280,7 +280,7 @@ As $\mu\to0$, the errors approach those of direct inversion. As $\mu\to\infty$, 
 
 \clearpage
 \section{Bayesian formulation (TP2, Q1--Q4)}
-TP2 replaces manual hyperparameter selection with a probabilistic model~\cite[Sec.~1]{tp2}. A related hierarchical approach, including uncertain PSF parameters, is developed by Orieux et al.~\cite{orieux2010}. In our experiments the PSF remains known: only the image and two precision parameters are sampled.
+TP2 replaces manual hyperparameter selection with a probabilistic model. A related hierarchical approach, including uncertain PSF parameters, is developed by Orieux et al. In our experiments the PSF remains known: only the image and two precision parameters are sampled.
 
 \subsection{Likelihood and its constants (Q1)}
 We model the noise as white Gaussian with precision $\gamma_e=1/\sigma_e^2$. The likelihood and its negative logarithm are
@@ -290,7 +290,7 @@ We model the noise as white Gaussian with precision $\gamma_e=1/\sigma_e^2$. The
  -\log p&=\frac N2\log(2\pi)-\frac N2\log\gamma_e
                  +\frac{\gamma_e}{2}\norm{\bm y-H\bm x}_2^2.\notag
 \end{align}
-Comparing with $J_{\rm LS}=-k_y\log p+C_y$ gives the requested constants~\cite[Sec.~1.1, Q1]{tp2}:
+Comparing with $J_{\rm LS}=-k_y\log p+C_y$ gives the requested constants:
 \begin{equation}
  k_y=\frac{2}{\gamma_e},\qquad
  C_y=\frac{N}{\gamma_e}\log\!\left(\frac{\gamma_e}{2\pi}\right).
@@ -298,7 +298,7 @@ Comparing with $J_{\rm LS}=-k_y\log p+C_y$ gives the requested constants~\cite[S
 \end{equation}
 
 \subsection{Image prior and its constants (Q2--Q3)}
-For a proper Gaussian prior with precision $\gamma_x\Pi$, TP2 gives~\cite[Sec.~1.2]{tp2}
+For a proper Gaussian prior with precision $\gamma_x\Pi$, TP2 gives
 \begin{equation}
  p(\bm x\mid\gamma_x)=(2\pi)^{-N/2}\det(\Pi)^{1/2}\gamma_x^{N/2}
                     \exp[-\gamma_x\bm x^T\Pi\bm x/2].
@@ -321,12 +321,12 @@ Multiplying likelihood and prior produces $\exp[-\gamma_eJ(\bm x)/2]$, with
  \mu=\gamma_x/\gamma_e.
  \label{eq:ratio}
 \end{equation}
-Thus more noise, or a stronger smoothness prior, increases regularisation~\cite[Sec.~1.3, Q4]{tp2}. Scaling both precisions equally preserves the conditional reconstruction but changes its uncertainty. The ratio is a noise-to-prior-scale ratio; $1/\gamma_x$ is a prior scale, rather than the marginal variance of every image pixel.
+Thus more noise, or a stronger smoothness prior, increases regularisation. Scaling both precisions equally preserves the conditional reconstruction but changes its uncertainty. The ratio is a noise-to-prior-scale ratio; $1/\gamma_x$ is a prior scale, rather than the marginal variance of every image pixel.
 
 \clearpage
 \section{Posterior distributions and conditional moments}
 \subsection{Full posterior and precision updates (TP2, Q5--Q6)}
-For fixed precisions, the Gaussian posterior has mode and mean equal to Eq.~\eqref{eq:wh}. To estimate the precisions, we use independent Gamma priors in the \emph{shape--rate} convention, $p(\gamma)\propto\gamma^{\alpha-1}e^{-\beta\gamma}$. TP2's extended posterior is~\cite[Secs.~1.3--1.5]{tp2}
+For fixed precisions, the Gaussian posterior has mode and mean equal to Eq.~\eqref{eq:wh}. To estimate the precisions, we use independent Gamma priors in the \emph{shape--rate} convention, $p(\gamma)\propto\gamma^{\alpha-1}e^{-\beta\gamma}$. TP2's extended posterior is
 \begin{align}
  p(\bm x,\gamma_e,\gamma_x\mid\bm y)\propto{}&
  \gamma_e^{\alpha_e+N/2-1}\gamma_x^{\alpha_x+N/2-1}\notag\\[-1mm]
@@ -351,7 +351,7 @@ The Gamma mean is $\alpha/\beta$ and its variance is $\alpha/\beta^2$. Hence the
 The first mean is inverse residual power; the second is inverse roughness power. Their conditional relative standard deviations are $\sqrt{2/N}=0.552\%$. This concentration motivates the supplied Gaussian approximation to Gamma sampling. These \emph{conditional} spreads should not be confused with the full posterior variability of the precisions.
 
 \subsection{Image conditional and Fourier proof (optional Q7)}
-Completing the square in the exponent gives~\cite[Sec.~1.6, Eqs.~(7)--(10)]{tp2}
+Completing the square in the exponent gives
 \begin{equation}
  \bm x\mid\gamma_e,\gamma_x,\bm y\sim\mathcal N(\bm m,\Sigma),\qquad
  \Sigma=(\gamma_eH^TH+\gamma_xD^TD)^{-1},\quad
@@ -365,12 +365,12 @@ Using Eq.~\eqref{eq:diag}, its precision is $F^\dagger(\gamma_e\Lambda_h^\dagger
  M_{u,v}=\gamma_eC_{u,v}\overline H_{u,v}Y_{u,v}.
  \label{eq:fourierconditional}
 \end{equation}
-This proves the requested Fourier expressions. The conditional mean is the Wiener--Hunt estimate at $\gamma_x/\gamma_e$. For real images, conjugate Fourier bins remain paired; \texttt{RNDGauss} enforces that symmetry rather than drawing every complex bin independently~\cite{data}.
+This proves the requested Fourier expressions. The conditional mean is the Wiener--Hunt estimate at $\gamma_x/\gamma_e$. For real images, conjugate Fourier bins remain paired; \texttt{RNDGauss} enforces that symmetry rather than drawing every complex bin independently.
 
 \clearpage
 \section{Gibbs implementation and parameter estimates}
 \subsection{Sampling protocol}
-We implement Table~1 of TP2~\cite[Sec.~1.5 and Sec.~2]{tp2}: initialise $X^{(0)}=\mathcal F(y)$, draw $\gamma_e$ and $\gamma_x$ from Eq.~\eqref{eq:gammaconditionals}, and draw $X$ using Eq.~\eqref{eq:fourierconditional}. The energies are evaluated as $\sum|Y-HX|^2$ and $\sum R|X|^2$, which equal their spatial values by Parseval. \texttt{RNDGauss(M,C)} receives the variance; it applies $\sqrt C$ internally. Starting from a zero image would make the roughness rate zero and is rejected.
+We implement Table~1 of TP2: initialise $X^{(0)}=\mathcal F(y)$, draw $\gamma_e$ and $\gamma_x$ from Eq.~\eqref{eq:gammaconditionals}, and draw $X$ using Eq.~\eqref{eq:fourierconditional}. The energies are evaluated as $\sum|Y-HX|^2$ and $\sum R|X|^2$, which equal their spatial values by Parseval. \texttt{RNDGauss(M,C)} receives the variance; it applies $\sqrt C$ internally. Starting from a zero image would make the roughness rate zero and is rejected.
 
 Our primary runs use 1000 iterations, discard the first 100 and average 900 image samples. The seeds are 20261215 for Data1 and 20261216 for Data2. Ground truth is excluded from the sampler. Online accumulation gives image means and standard deviations without storing every image. We compare \texttt{RNDGamma} with MATLAB's exact \texttt{randg} draw. Start comparisons share a diagnostic seed, distinct from the primary seed, to isolate initialisation effects.
 
@@ -390,7 +390,7 @@ With first differences, the Data2 noise estimate is about 2.3\% below its refere
 
 \clearpage
 \section{Posterior images and uncertainty}
-Figure~\ref{fig:posterior} compares posterior means with individual image samples and the reference. Table~\ref{tab:quality} evaluates all four primary runs. The gradient-prior Data2 estimate is close to its oracle squared error, whereas Data1 retains visible grain. Averaging reduces the random fluctuations present in individual posterior samples, as expected from the posterior-mean construction~\cite[Sec.~1.5]{tp2}.
+Figure~\ref{fig:posterior} compares posterior means with individual image samples and the reference. Table~\ref{tab:quality} evaluates all four primary runs. The gradient-prior Data2 estimate is close to its oracle squared error, whereas Data1 retains visible grain. Averaging reduces the random fluctuations present in individual posterior samples, as expected from the posterior-mean construction.
 
 \reportfig{1.0}{posterior_images.pdf}{Gradient-prior posterior results. Spatial reconstruction panels share the reference display range; the rightmost panels show empirical posterior standard deviations. Data1 is above Data2. The reference is used only for evaluation. \source}{fig:posterior}
 
@@ -440,7 +440,7 @@ Change & $\widehat\mu$ & Difference & $\widehat\mu$ & Difference\\\midrule
 \input{tables/sensitivity.tex}
 \end{tabular}
 \end{table}
-All tested point estimates remain within 2\% of the primary values. Following multiple-chain diagnostics~\cite{brooks1998}, we split two independently seeded retained chains to compare within- and between-chain variability. An initial-positive-pair autocorrelation estimate gives approximate effective sample sizes (ESS).
+All tested point estimates remain within 2\% of the primary values. Following multiple-chain diagnostics, we split two independently seeded retained chains to compare within- and between-chain variability. An initial-positive-pair autocorrelation estimate gives approximate effective sample sizes (ESS).
 
 \begin{table}[!ht]\centering\footnotesize
 \caption{Gradient-prior diagnostics for the 1000-step runs. ESS and Monte Carlo standard error (MCSE) refer to $\mu$; 900 retained draws are not 900 independent draws. \source}
@@ -460,11 +460,4 @@ In TP2, Gibbs sampling estimates the image and noise precisions without using th
 
 These conclusions apply to the supplied observations, known PSFs, periodic approximation and tested penalties. Periodic boundaries can create artefacts, quadratic smoothing can attenuate edges, and oracle selection requires an unavailable reference in ordinary applications. Stable point estimates also do not imply precise posterior intervals from short chains.
 
-\subsection*{Reproducibility and question coverage}
-The MATLAB entry points are \path{Lab1/code/deconvWH.m} and \path{Lab2/code/lab2_main.m}; full outputs remain in the lab folders. The report's \path{scripts/build_tables.py} reads measured results, and \path{scripts/export_report_figures.m} generates figures. TP1 Q1--Q8 are covered in Sections 1--8; TP2 Q1--Q7 and its implementation are covered in Sections 9--13~\cite{tp1,tp2}.
-
-\begingroup\footnotesize
-\bibliographystyle{unsrt}
-\bibliography{references}
-\endgroup
 \end{document}
