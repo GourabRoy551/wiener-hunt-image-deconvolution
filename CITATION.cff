@@ -1,0 +1,25 @@
+cff-version: 1.2.0
+message: "Please cite the team report when using this coursework, code, or experimental results, and retain attribution for the supplied course materials."
+type: software
+title: "Wiener-Hunt Image Deconvolution: Supervised and Unsupervised Reconstruction in MATLAB"
+authors:
+  - family-names: Mikhailova
+    given-names: Olena
+  - family-names: Siddiqui
+    given-names: Narmeen Sabah
+  - family-names: Roy
+    given-names: Gourab
+  - family-names: Yamamoto
+    given-names: Ai
+version: 1.0.0
+date-released: 2026-12-14
+url: "https://github.com/GourabRoy551/wiener-hunt-image-deconvolution"
+repository-code: "https://github.com/GourabRoy551/wiener-hunt-image-deconvolution"
+keywords:
+  - image-deconvolution
+  - wiener-hunt
+  - matlab
+  - inverse-problems
+  - bayesian-inference
+  - gibbs-sampling
+  - image-reconstruction

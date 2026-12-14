@@ -1,0 +1,29 @@
+Section,Dataset,Claim,Reported,MATLAB,Verdict,Note
+2.7,DataOne,Existing Lab1 entire distance curve,Existing 201 x 3 values,0,PASS,Maximum absolute difference is zero.
+2.7,DataOne,Optimal mu for Delta2,See DOCX table,0.03162277660168379,PASS,Minimum distance = 0.0202385203778
+2.7,DataOne,Optimal mu for Delta1,See DOCX table,0.1,PASS,Minimum distance = 0.147254120536
+2.7,DataOne,Optimal mu for DeltaInf,See DOCX table,0.007943282347242814,PASS,Minimum distance = 0.265866627982
+2.3,DataOne,Noise standard deviation,0.223,0.2234306865915112,PASS,
+2.5,DataOne,Inverse filter Delta2,0.099,0.0988803516496355,PASS,
+2.7,DataOne,Large mu Delta2 plateau,0.662,0.6620569763259275,PASS,
+3.7,DataOne,gradient mu,0.0052 / 0.0082 (gradient); 0.013 / 0.016 (Laplacian),0.005182429892020153,REPRODUCED,Independent seeded MATLAB run; stochastic values need not be identical.
+3.7,DataOne,gradient Delta2,0.040 / 0.032 (gradient); 0.017 / 0.029 (Laplacian),0.040127474842216085,REPRODUCED,
+3.7,DataOne,laplacian mu,0.0052 / 0.0082 (gradient); 0.013 / 0.016 (Laplacian),0.013069854824888072,REPRODUCED,Independent seeded MATLAB run; stochastic values need not be identical.
+3.7,DataOne,laplacian Delta2,0.040 / 0.032 (gradient); 0.017 / 0.029 (Laplacian),0.017009045456342155,REPRODUCED,
+3.7,DataOne,Pixels within +/-2 posterior SD,88,87.54119873046875,CORRECT,"Percentage of all 65,536 pixels, using the retained image sample SD."
+3.7,DataOne,Posterior mean within 1% of plug-in WH image,<1%,0.5064374197965519,QUALIFY,"Relative Frobenius image difference. Q7 proves a fixed-precision conditional identity, not an exact hierarchical identity."
+3.7,DataOne,Laplacian Delta2 within 2% of grid oracle,<2%,0.4883512522831923,QUALIFY,Finite-sample posterior mean and grid oracle are distinct estimators.
+2.7,DataTwo,Existing Lab1 entire distance curve,Existing 201 x 3 values,0,PASS,Maximum absolute difference is zero.
+2.7,DataTwo,Optimal mu for Delta2,See DOCX table,0.015848931924611134,PASS,Minimum distance = 0.0300110947265
+2.7,DataTwo,Optimal mu for Delta1,See DOCX table,0.07943282347242814,PASS,Minimum distance = 0.176369587407
+2.7,DataTwo,Optimal mu for DeltaInf,See DOCX table,0.00630957344480193,PASS,Minimum distance = 0.379735149461
+2.3,DataTwo,Noise standard deviation,0.223,0.22328501981922647,PASS,
+2.5,DataTwo,Inverse filter Delta2,27000.0,27001.24104058232,PASS,
+2.7,DataTwo,Large mu Delta2 plateau,0.662,0.6620569879459792,PASS,
+3.7,DataTwo,gradient mu,0.0052 / 0.0082 (gradient); 0.013 / 0.016 (Laplacian),0.00820680659600827,REPRODUCED,Independent seeded MATLAB run; stochastic values need not be identical.
+3.7,DataTwo,gradient Delta2,0.040 / 0.032 (gradient); 0.017 / 0.029 (Laplacian),0.03205675240178777,REPRODUCED,
+3.7,DataTwo,laplacian mu,0.0052 / 0.0082 (gradient); 0.013 / 0.016 (Laplacian),0.015979813801748052,REPRODUCED,Independent seeded MATLAB run; stochastic values need not be identical.
+3.7,DataTwo,laplacian Delta2,0.040 / 0.032 (gradient); 0.017 / 0.029 (Laplacian),0.02862405572804222,REPRODUCED,
+3.7,DataTwo,Pixels within +/-2 posterior SD,99,98.99444580078125,CORRECT,"Percentage of all 65,536 pixels, using the retained image sample SD."
+3.7,DataTwo,Posterior mean within 1% of plug-in WH image,<1%,1.0598203260260128,QUALIFY,"Relative Frobenius image difference. Q7 proves a fixed-precision conditional identity, not an exact hierarchical identity."
+3.7,DataTwo,Laplacian Delta2 within 2% of grid oracle,<2%,2.1209060784624034,QUALIFY,Finite-sample posterior mean and grid oracle are distinct estimators.

@@ -1,0 +1,416 @@
+% Academic submission report for the Wiener-Hunt image restoration practical.
+% Compile from this directory, retaining the existing ../figures/ directory:
+%   xelatex Lab1_Academic_Report.tex
+%   xelatex Lab1_Academic_Report.tex
+% Results are from the MATLAB experiments saved in ../results/metrics.json.
+\documentclass[11pt,a4paper]{article}
+\usepackage[margin=22mm]{geometry}
+\usepackage{amsmath,amssymb}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{placeins}
+\usepackage{caption}
+\usepackage[hidelinks]{hyperref}
+\graphicspath{{../figures/}}
+\captionsetup{font=small,labelfont=bf}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{5pt}
+\setlength{\emergencystretch}{1em}
+\setlength{\textfloatsep}{13pt plus 2pt minus 2pt}
+\setlength{\floatsep}{12pt plus 2pt minus 2pt}
+\setlength{\intextsep}{12pt plus 2pt minus 2pt}
+\renewcommand{\arraystretch}{1.15}
+\newcommand{\norm}[1]{\left\lVert #1\right\rVert}
+\newcommand{\fig}[4][0.98]{%
+  \begin{figure}[htbp]\centering
+  \includegraphics[width=#1\linewidth]{#2}
+  \caption{#3}\label{#4}
+  \end{figure}}
+
+\title{\textbf{Image Deconvolution with the Wiener--Hunt Method}\\[4pt]
+  \large Lab 1 --- Image reconstruction}
+\author{Gourab Roy\\\small Erasmus Mundus Master's programme (IPCVAI)}
+\date{21 November 2026}
+
+\begin{document}
+\maketitle
+\begin{abstract}
+This practical studies the restoration of blurred and noisy images using penalised least squares. I derive the Wiener--Hunt estimator and implement it in the Fourier domain using a periodic approximation and a first-difference penalty. Two observations of the same reference image are compared. Direct inversion amplifies noise in both cases, with a much stronger failure for the uniform box blur in DataTwo. Moderate regularisation gives a more useful compromise between detail recovery and noise suppression. The visually selected parameters are $\mu=0.03$ for DataOne and $\mu=0.01$ for DataTwo. A ground-truth evaluation over 201 logarithmically spaced parameters gives a minimum relative squared error of $0.02024$ for DataOne and $0.03001$ for DataTwo. The three error criteria select different parameters because they weight reconstruction errors differently.
+\end{abstract}
+
+\section{Introduction and observation model}
+An out-of-focus image mixes the contributions of neighbouring pixels, so edges and small structures become less distinct. Deconvolution aims to recover the original image from this degraded observation. The main difficulty is that blur attenuates high-frequency information, while noise remains present in the measurement. Recovering the attenuated components can therefore amplify noise.
+
+Following the practical instructions, the observation model is
+\begin{equation}
+ y_{n,m}=\sum_{p=-P}^{P}\sum_{q=-Q}^{Q}h_{p,q}x_{n-p,m-q}+b_{n,m},
+ \qquad y=h*x+b,
+ \label{eq:model}
+\end{equation}
+where $x$ is the unknown image, $h$ is the point spread function (PSF), $y$ is the observation and $b$ is an additive noise or modelling-error term. The PSF describes the response to a single point. After vectorisation, the same model is $y=Hx+b$.
+
+\begin{figure}[htbp]
+\centering
+\setlength{\unitlength}{1pt}
+\begin{picture}(400,64)
+  \put(2,27){\makebox(72,18){True image $x$}}
+  \put(76,36){\vector(1,0){39}}
+  \put(117,22){\framebox(93,28){Blur $H$}}
+  \put(212,36){\vector(1,0){42}}
+  \put(265,36){\circle{20}}
+  \put(255,26){\makebox(20,20){$+$}}
+  \put(265,62){\vector(0,-1){16}}
+  \put(277,49){\makebox(57,15)[l]{Noise $b$}}
+  \put(277,36){\vector(1,0){37}}
+  \put(317,27){\makebox(82,18){Observation $y$}}
+\end{picture}
+\caption{Forward acquisition model. Restoration estimates $x$ from the measured image $y$, assuming that the blur $H$ is known.}
+\label{fig:model}
+\end{figure}
+
+The supplied datasets contain two $256\times256$ observations, their common reference image, and two $7\times7$ PSFs. In the actual distribution, the files are named \texttt{DataOne.mat} and \texttt{DataTwo.mat}, and the reference variable is \texttt{TrueImage}. These correspond to \texttt{Data1}, \texttt{Data2} and \texttt{TrueIma} in the brief. The following sections address Questions 1--8 in order.
+\FloatBarrier
+
+\section{Penalised least-squares formulation (Q1)}
+The reconstruction minimises the sum of a data-fidelity term and a quadratic smoothness penalty:
+\begin{equation}
+ J_{\mathrm{PLS}}(x)=\norm{y-Hx}_2^2+\mu\norm{Dx}_2^2,\qquad \mu\geq0.
+ \label{eq:criterion}
+\end{equation}
+The first term requires the reblurred estimate to agree with the observation. The second penalises differences between neighbouring pixels. The parameter $\mu$ sets the balance between these two requirements.
+
+Expanding the real-valued quadratic gives
+\begin{align}
+ J_{\mathrm{PLS}}(x)
+ &= (y-Hx)^T(y-Hx)+\mu x^TD^TDx \notag\\
+ &= y^Ty-2x^TH^Ty+x^T(H^TH+\mu D^TD)x.
+\end{align}
+The two cross terms are equal because each is a scalar. Using
+$\nabla_x(x^Ta)=a$ and $\nabla_x(x^TAx)=(A+A^T)x$, with the symmetric matrix
+$A=H^TH+\mu D^TD$, I obtain
+\begin{equation}
+ \nabla J_{\mathrm{PLS}}(x)=-2H^Ty+2(H^TH+\mu D^TD)x.
+\end{equation}
+Setting the gradient to zero produces the normal equation and, when its coefficient matrix is invertible, the estimator
+\begin{equation}
+ (H^TH+\mu D^TD)\widehat x=H^Ty,
+ \qquad
+ \boxed{\widehat x=(H^TH+\mu D^TD)^{-1}H^Ty.}
+ \label{eq:spatial-estimator}
+\end{equation}
+
+The Hessian is $2(H^TH+\mu D^TD)$. For any $v$,
+\begin{equation}
+ v^T\nabla^2J_{\mathrm{PLS}}v
+ =2\norm{Hv}_2^2+2\mu\norm{Dv}_2^2\geq0.
+\end{equation}
+Thus the criterion is convex and a stationary point is a global minimum. For $\mu>0$, the minimum is unique if $\ker H\cap\ker D=\{0\}$. Here the difference penalty leaves constants unpenalised, but the nonzero DC gain of the blur identifies this remaining component. If a common nullspace exists, the ordinary inverse in Equation~\eqref{eq:spatial-estimator} is not defined and the minimiser is not unique.
+
+For $\mu=0$, Equation~\eqref{eq:criterion} reduces to ordinary least squares. If $H$ is square and nonsingular,
+\begin{equation}
+ \widehat x=(H^TH)^{-1}H^Ty=H^{-1}y=x+H^{-1}b.
+ \label{eq:inverse-noise}
+\end{equation}
+Small singular values of $H$ become large gains in $H^{-1}$, making the estimate sensitive to noise. A low-pass blur often has such small values because it strongly attenuates fine image structures. If $H$ has a nullspace, some information is lost completely and the ordinary inverse does not exist. Even when it exists on a finite grid, the inverse may still be too ill-conditioned to give a useful reconstruction.
+
+\section{Circulant approximation and Fourier solution (Q2)}
+The full matrices are too large to invert directly for an image. With periodic boundary conditions, convolution is represented by a circulant operator in one dimension and a block-circulant operator with circulant blocks in two dimensions. Complex exponentials are eigenvectors of these operators: a spatial shift changes only their phase. Consequently, the Fourier transform diagonalises periodic convolution.
+
+Let $F$ be a unitary Fourier transform, with $F^\dagger F=FF^\dagger=I$. The dagger denotes the conjugate transpose. The periodic approximations are
+\begin{equation}
+ \widetilde H=F^\dagger\Lambda_hF,
+ \qquad \widetilde D=F^\dagger\Lambda_dF.
+ \label{eq:diagonalisation}
+\end{equation}
+Using $(AB)^\dagger=B^\dagger A^\dagger$ and cancelling adjacent $FF^\dagger$ factors gives
+\begin{align}
+ \widetilde H^\dagger &= F^\dagger\Lambda_h^\dagger F,\\
+ \widetilde H^\dagger\widetilde H &= F^\dagger\Lambda_h^\dagger\Lambda_hF,\\
+ \widetilde D^\dagger\widetilde D &= F^\dagger\Lambda_d^\dagger\Lambda_dF.
+\end{align}
+For real spatial operators the adjoint equals the transpose; symmetry of the operator is not required. Define
+$A=\Lambda_h^\dagger\Lambda_h+\mu\Lambda_d^\dagger\Lambda_d$.
+Since $(F^\dagger AF)^{-1}=F^\dagger A^{-1}F$ when $A$ is invertible, substitution into Equation~\eqref{eq:spatial-estimator} yields
+\begin{align}
+ \widehat x
+ &= (F^\dagger AF)^{-1}F^\dagger\Lambda_h^\dagger Fy \notag\\
+ &=F^\dagger A^{-1}FF^\dagger\Lambda_h^\dagger Fy \notag\\
+ &=F^\dagger A^{-1}\Lambda_h^\dagger Fy.
+\end{align}
+Multiplying by $F$, and defining $Y=Fy$ and $\widehat X=F\widehat x$, gives
+\begin{equation}
+ \boxed{\widehat X=
+ (\Lambda_h^\dagger\Lambda_h+\mu\Lambda_d^\dagger\Lambda_d)^{-1}
+ \Lambda_h^\dagger Y.}
+ \label{eq:fourier-estimator}
+\end{equation}
+All matrices inside the parentheses are diagonal. Each Fourier coefficient is therefore estimated independently:
+\begin{equation}
+ \boxed{\widehat X(\nu_x,\nu_y)=G_\mu(\nu_x,\nu_y)Y(\nu_x,\nu_y),\quad
+ G_\mu=\frac{H^*}{|H|^2+\mu|D|^2}.}
+ \label{eq:gain}
+\end{equation}
+Here $H$ and $D$ denote the transfer functions rather than the large spatial matrices. By Parseval's identity, the equivalent frequency-domain criterion is
+\begin{equation}
+ J_{\mathrm{PLS}}=\sum_{\nu_x,\nu_y}
+ \left(|Y-HX|^2+\mu|D|^2|X|^2\right).
+\end{equation}
+For $\mu=0$ and $H\neq0$, the gain becomes $H^*/|H|^2=1/H$. This explains the noise amplification near transfer-function zeros. A positive $\mu$ adds a stabilising term wherever the regulariser has a nonzero response.
+
+The periodic approximation connects opposite image borders. It permits a fast FFT implementation, but it can also create wrap-around interactions if the opposite borders do not match. This assumption must therefore be distinguished from the physical acquisition model.
+
+\section{Observed images and spectral analysis (Q3)}
+I first examined the two observations beside the reference image, using a common intensity range (Figure~\ref{fig:observations}). Both observations lose small structures and the thin bright outer boundary. DataTwo is visibly more blurred than DataOne.
+
+\begin{figure}[htbp]\centering
+ \includegraphics[width=0.92\linewidth]{Q3_DataOne_images.png}\\[6pt]
+ \includegraphics[width=0.92\linewidth]{Q3_DataTwo_images.png}
+ \caption{Reference and observed images for DataOne (top) and DataTwo (bottom). Spatial coordinates are in pixels; the common grayscale limits allow a direct comparison of blur.}
+ \label{fig:observations}
+\end{figure}
+
+The observation spectrum was computed with the supplied centred, normalised transform,
+\begin{equation}
+ Y=\operatorname{fftshift}(\operatorname{fft2}(y))/N,
+ \qquad N=256.
+\end{equation}
+The frequency coordinates are
+\begin{equation}
+ \nu_k=\frac{k}{N},\qquad k=-N/2,\ldots,N/2-1,
+\end{equation}
+in cycles/pixel. Zero frequency is at the centre, low frequencies are nearby, and frequencies towards the borders represent rapid variations. The corners are high-frequency locations in both directions. The vertical axis follows the image row direction.
+
+\begin{figure}[htbp]\centering
+ \includegraphics[width=0.94\linewidth]{Q3_DataOne_spectra.png}\\[6pt]
+ \includegraphics[width=0.94\linewidth]{Q3_DataTwo_spectra.png}
+ \caption{Linear and logarithmic observation spectra for DataOne (top) and DataTwo (bottom). The logarithmic panels show $\log_{10}(|Y|+\varepsilon)$; each colour bar gives the actual displayed range.}
+ \label{fig:observed-spectra}
+\end{figure}
+
+On the linear scale, the large DC component and low-frequency coefficients dominate. The logarithmic scale reveals weaker structure and the high-frequency background that is almost invisible in the linear display. DataTwo has more strongly attenuated fine-scale information, while the two observations have similar high-frequency background levels. The median Fourier magnitude at radial frequencies above $0.4$ cycles/pixel is $0.18879$ for DataOne and $0.18591$ for DataTwo. This is a descriptive statistic, rather than a pure noise estimate, because signal may also contribute in that region.
+\FloatBarrier
+
+\section{Impulse responses and transfer functions (Q4)}
+Both PSFs are nonnegative and sum to one, so they preserve a constant input. DataTwo is a uniform $7\times7$ box filter, with coefficient $1/49$ everywhere. DataOne has coefficient $1/63$ away from the centre and $15/63$ at the centre. If $h_B$ denotes the uniform box and $\delta$ a unit impulse, then
+\begin{equation}
+ h_{\mathrm{One}}=\frac{2}{9}\delta+\frac{7}{9}h_B,
+ \qquad H_{\mathrm{One}}=\frac{2}{9}+\frac{7}{9}H_B.
+ \label{eq:psf-relation}
+\end{equation}
+DataOne therefore retains a direct contribution from the original pixel as well as the local average.
+
+\fig[0.90]{Q4_DataOne_PSF_transfer.png}
+ {DataOne: PSF image and central profiles, followed by transfer magnitude and horizontal/vertical central cuts. The two directional profiles overlap by symmetry.}{fig:psf-one}
+\fig[0.90]{Q4_DataTwo_PSF_transfer.png}
+ {DataTwo: the uniform box PSF and its transfer function. The flat spatial response and the deep frequency notches contrast with DataOne.}{fig:psf-two}
+
+The PSFs and their central profiles are shown in Figures~\ref{fig:psf-one}--\ref{fig:psf-two}. The transfer functions were evaluated using \texttt{MyFFT2RI(IR,256)}. Both filters are low-pass, although the square box has sidelobes rather than a monotonic frequency response. DataTwo has a narrower central passband and much deeper attenuation bands. Table~\ref{tab:blur} quantifies this difference. Here the half-amplitude frequency is the first nonnegative horizontal sample satisfying $|H(\nu,0)|\leq0.5|H(0,0)|$.
+
+\begin{table}[htbp]\centering\small
+ \caption{Measured properties of the supplied blur filters.}\label{tab:blur}
+ \begin{tabular}{lrrrr}\toprule
+ Dataset & $\sum h$ & Half-amplitude frequency & $\min|H|$ & $\max|1/H|$\\
+ & & (cycles/pixel) & & \\\midrule
+ DataOne & 1.000000 & 0.105469 & 0.0410527 & 24.3589\\
+ DataTwo & 1.000000 & 0.089844 & $5.04188\times10^{-6}$ & 198338.9\\\bottomrule
+ \end{tabular}
+\end{table}
+
+For the centred square box,
+\begin{equation}
+ H_B(\nu_x,\nu_y)=B(\nu_x)B(\nu_y),\qquad
+ B(\nu)=\frac{\sin(7\pi\nu)}{7\sin(\pi\nu)},\quad B(0)=1.
+\end{equation}
+Its continuous response has zero lines at nonzero multiples of $1/7$ cycles/pixel. The 256-point frequency grid does not sample these zeros exactly, but it contains points very close to them. Near an intersection of two zero lines, both factors are small, explaining DataTwo's particularly small minimum. Neither supplied PSF has a numerical-zero transfer coefficient on this grid.
+
+The row and column cuts coincide because the PSFs have square symmetry. However, this does not imply full rotational isotropy: attenuation along a diagonal generally differs from attenuation along an axis at the same radial frequency.
+\FloatBarrier
+
+\section{Wiener--Hunt implementation (Q5)}
+I implemented the restoration as a function taking the observation, the centred PSF and $\mu$. The default regulariser uses exactly the two first-difference kernels from the brief:
+\begin{equation}
+ d_c=\begin{bmatrix}0&0&0\\0&-1&1\\0&0&0\end{bmatrix},
+ \qquad
+ d_r=\begin{bmatrix}0&0&0\\0&-1&0\\0&1&0\end{bmatrix}.
+\end{equation}
+Their squared responses are added:
+\begin{equation}
+ |D|^2=|D_c|^2+|D_r|^2
+ =4\sin^2(\pi\nu_x)+4\sin^2(\pi\nu_y).
+ \label{eq:regulariser}
+\end{equation}
+This penalises both horizontal and vertical variations and vanishes at DC.
+
+The computation follows the six-step recipe on page 4 of the brief: compute the PSF response; compute the two regulariser responses; form $G_\mu$ using Equation~\eqref{eq:gain}; transform the observation; multiply by $G_\mu$ element by element; and apply the inverse transform. No large convolution or difference matrix is constructed. The arrays denoted by $H$, $D_c$ and $D_r$ in the implementation are only $256\times256$ frequency-response arrays.
+
+The supplied \texttt{MyFFT2} divides the image FFT by $N$, making the square-image transform unitary. Its inverse multiplies by $N$. In contrast, \texttt{MyFFT2RI} returns convolution eigenvalues without that normalisation. It first embeds the centred small kernel in a zero-padded array, shifts its centre to the FFT origin, and then centres the frequency response. These conventions avoid an unintended image shift or scale change.
+
+For $\mu=0$, frequencies satisfying $|H|\leq\operatorname{eps}(\max|H|)$ are treated as numerical zeros and assigned zero inverse gain, with a warning. This safeguard is inactive for both supplied PSFs. In particular, small nonzero coefficients are not capped, so the inverse experiment below retains their noise amplification.
+
+As a consistency check, I computed the predicted noiseless observation
+\begin{equation}
+ y_0=\operatorname{Re}\left[F^{-1}\bigl(H\odot F x^\star\bigr)\right],
+ \qquad r=y-y_0,
+\end{equation}
+where $\odot$ denotes element-wise multiplication and $x^\star$ is the reference image. Table~\ref{tab:residual} reports the forward residual. The similar RMS values suggest that the two datasets have comparable noise levels under this model.
+
+\begin{table}[htbp]\centering
+ \caption{Forward-model residuals, in the supplied image intensity units.}\label{tab:residual}
+ \begin{tabular}{lrrr}\toprule
+ Dataset & $\norm{r}_2$ & RMS of $r$ & Mean of $r$\\\midrule
+ DataOne & 57.19783 & 0.223429 & $1.21845\times10^{-4}$\\
+ DataTwo & 57.16063 & 0.223284 & $4.29818\times10^{-4}$\\\bottomrule
+ \end{tabular}
+\end{table}
+
+An independent spatial calculation, obtained by summing circularly shifted reference images weighted by the PSF, agrees with the Fourier blur to relative errors of $3.54\times10^{-16}$ and $3.49\times10^{-16}$ for DataOne and DataTwo. The FFT round-trip relative error is $3.60\times10^{-16}$. These checks support the phase and normalisation conventions. They do not by themselves establish the statistical distribution of the acquisition noise.
+\FloatBarrier
+
+\section{Unregularised inverse filtering (Q6)}
+Setting $\mu=0$ gives the inverse-filter reconstructions in Figure~\ref{fig:inverse}. DataOne becomes sharper but noticeably grainier. DataTwo is dominated by large oscillations and is no longer a useful reconstruction. Both results are finite; the problem is amplification rather than an undefined numerical operation.
+
+\begin{figure}[htbp]\centering
+ \includegraphics[width=\linewidth]{Q6_DataOne_inverse.png}\\[7pt]
+ \includegraphics[width=\linewidth]{Q6_DataTwo_inverse.png}
+ \caption{Inverse filtering for DataOne (top) and DataTwo (bottom). Each row shows the reconstruction with the reference display range, with an automatic range, and its logarithmic spectrum. The automatic colour bar reveals the large amplitudes in DataTwo.}
+ \label{fig:inverse}
+\end{figure}
+
+The failure follows directly from Equation~\eqref{eq:inverse-noise}. The maximum inverse gain is about $24.36$ for DataOne but $1.98\times10^5$ for DataTwo. DataTwo's spectrum develops large coefficients near the notches of its blur response. The comparable forward-residual RMS values indicate that the difference in stability is mainly due to the PSFs, rather than a substantially higher noise level in DataTwo.
+
+The relative squared error, defined in Section~\ref{sec:q8}, increases from $0.04315$ in the DataOne observation to $0.09888$ after inversion. For DataTwo it increases from $0.06898$ to approximately $27001.24$. Thus an invertible blur response does not guarantee a reliable restoration. DataOne's worst-pixel error nevertheless decreases from $0.48578$ to $0.40941$, illustrating that different evaluation criteria can disagree.
+\FloatBarrier
+
+\section{Effect of regularisation and visual selection (Q7)}
+I evaluated eight parameters,
+\begin{equation}
+ \mu\in\{10^{-6},10^{-4},10^{-3},10^{-2},10^{-1},1,10^2,10^4\},
+\end{equation}
+to examine the transition from unstable inversion to excessive smoothing. Figures~\ref{fig:mu-one} and~\ref{fig:mu-two} show the spatial results, while Figures~\ref{fig:gain-one} and~\ref{fig:gain-two} show the corresponding horizontal central cuts of the restoring-filter response.
+
+\fig{Q7_DataOne_montage.png}
+ {DataOne reconstructions over the displayed parameter range. All panels use the reference image's intensity limits.}{fig:mu-one}
+\fig{Q7_DataOne_gain_cuts.png}
+ {DataOne restoring-filter magnitude along the horizontal frequency axis. Each panel uses its own vertical range.}{fig:gain-one}
+\fig{Q7_DataTwo_montage.png}
+ {DataTwo reconstructions over the same parameter range. Very weak regularisation leaves strong noise; very strong regularisation removes fine structure.}{fig:mu-two}
+\fig{Q7_DataTwo_gain_cuts.png}
+ {DataTwo restoring-filter magnitude along the horizontal frequency axis. Increasing $\mu$ suppresses non-DC amplification; each vertical range is automatic.}{fig:gain-two}
+
+For small $\mu$, the regularisation term is weak and much of the inverse-filter noise remains. With intermediate values, the outer boundary and internal structures become clearer while background grain is reduced. At $\mu=0.1$ and $1$, the images are cleaner but small structures become softer. At $10^2$ and $10^4$, only broad intensity variations remain.
+
+In the frequency domain, increasing $\mu$ enlarges the denominator in Equation~\eqref{eq:gain} away from DC. The gain therefore decreases at each nonzero frequency, although it is not a hard low-pass cutoff. It depends jointly on the blur response and the difference penalty. A central cut does not show the complete two-dimensional maximum; this matters especially for DataTwo near intersections of its attenuation bands.
+
+Based on the spatial comparisons, I selected $\mu=0.03$ for DataOne and $\mu=0.01$ for DataTwo (Figure~\ref{fig:visual}). The DataOne value lies between the displayed $0.01$ and $0.1$ cases and was evaluated separately. It reduces grain while retaining the thin boundary. For DataTwo, $0.01$ gives a sharper compromise than $0.1$, although some grain and ringing remain. These are subjective visual choices; they are kept separate from the ground-truth minima in the next section.
+
+\begin{figure}[htbp]\centering
+ \includegraphics[width=\linewidth]{Q7_DataOne_chosen.png}\\[7pt]
+ \includegraphics[width=\linewidth]{Q7_DataTwo_chosen.png}
+ \caption{Reference, observation and visually selected restoration for DataOne (top, $\mu=0.03$) and DataTwo (bottom, $\mu=0.01$). The common display limits allow a direct comparison of detail recovery.}
+ \label{fig:visual}
+\end{figure}
+
+A smaller visual parameter for DataTwo does not imply that its inverse problem is better conditioned. The balance also depends on which structures each blur attenuates and on the amount of smoothing accepted in the visual comparison.
+\FloatBarrier
+
+\section{Hyperparameter evaluation using the reference image (Q8)}
+\label{sec:q8}
+\subsection{Distance definitions and search procedure}
+Since the reference is available, I evaluated the three normalised distances defined on page 6 of the brief:
+\begin{align}
+ \Delta_2(\mu)
+ &=\frac{\sum_{p,q}(\widehat x_{p,q}(\mu)-x^\star_{p,q})^2}
+ {\sum_{p,q}(x^\star_{p,q})^2},\label{eq:delta2}\\
+ \Delta_1(\mu)
+ &=\frac{\sum_{p,q}|\widehat x_{p,q}(\mu)-x^\star_{p,q}|}
+ {\sum_{p,q}|x^\star_{p,q}|},\\
+ \Delta_\infty(\mu)
+ &=\frac{\max_{p,q}|\widehat x_{p,q}(\mu)-x^\star_{p,q}|}
+ {\max_{p,q}|x^\star_{p,q}|}.
+\end{align}
+The first criterion is a relative \emph{squared} error. The other criteria measure the total absolute discrepancy and the largest individual discrepancy. The implementation uses vectorised pixels, not MATLAB's induced matrix norms. All three distances are dimensionless and can exceed one.
+
+The search used 201 logarithmically spaced values from $10^{-10}$ to $10^{10}$, with a spacing of $0.1$ decade. The reported optima are therefore minima on this grid, rather than exact continuous minimisers. DataTwo is the main focus, as requested, with DataOne included for comparison.
+
+\subsection{Distance curves and optimal reconstructions}
+Figure~\ref{fig:errors-two} shows a clear intermediate minimum for each DataTwo criterion. Their parameters and minimum values are reported in Table~\ref{tab:optima}; the corresponding images are shown in Figure~\ref{fig:opt-two}.
+
+\fig{Q8_DataTwo_distances.png}
+ {DataTwo distance curves. Red markers indicate grid minima, and dashed vertical lines indicate the visual choice $\mu=0.01$. Both axes are logarithmic.}{fig:errors-two}
+\fig{Q8_DataTwo_optimal_images.png}
+ {DataTwo reference and reconstructions at the three grid-optimal parameters. The absolute-error optimum is smoother than the other two.}{fig:opt-two}
+
+\begin{table}[htbp]\centering
+ \caption{Grid-optimal parameters and minimum distances for the three criteria.}\label{tab:optima}
+ \begin{tabular}{llrr}\toprule
+ Dataset & Criterion & Optimal $\mu$ & Minimum distance\\\midrule
+ DataTwo & $\Delta_2$ & 0.0158489 & 0.0300111\\
+         & $\Delta_1$ & 0.0794328 & 0.1763696\\
+         & $\Delta_\infty$ & 0.00630957 & 0.3797351\\\midrule
+ DataOne & $\Delta_2$ & 0.0316228 & 0.0202385\\
+         & $\Delta_1$ & 0.1000000 & 0.1472541\\
+         & $\Delta_\infty$ & 0.00794328 & 0.2658666\\\bottomrule
+ \end{tabular}
+\end{table}
+
+For DataTwo, the $\Delta_2$ optimum ($0.01585$) is close to the visual choice ($0.01$). The worst-pixel criterion prefers slightly weaker regularisation, while the absolute-error criterion prefers a smoother result. Removing small errors across the large dark background can considerably reduce the sum of absolute errors, even if some boundaries become softer. Squared error gives more weight to large discrepancies, while the infinity criterion is determined only by the worst pixel. The different optima are therefore consistent with the different ways these criteria evaluate a reconstruction.
+
+The same ordering occurs for DataOne (Figures~\ref{fig:errors-one}--\ref{fig:opt-one}), whose squared-error optimum is particularly close to its visual choice of $0.03$. This observed ordering is specific to these experiments, rather than a general rule.
+
+\fig{Q8_DataOne_distances.png}
+ {DataOne distance curves, grid minima and visual parameter $\mu=0.03$.}{fig:errors-one}
+\fig{Q8_DataOne_optimal_images.png}
+ {DataOne reference and reconstructions at the three grid-optimal parameters.}{fig:opt-one}
+
+Table~\ref{tab:visual-errors} compares the observation, unregularised inverse and visual reconstruction. The selected regularisation improves all three criteria relative to the observations. For DataTwo, the relative squared error decreases from $0.06898$ to $0.03081$; the grid-optimal value improves it slightly further to $0.03001$.
+
+\begin{table}[htbp]\centering
+ \caption{Errors before restoration, after inverse filtering, and at the visual parameters.}\label{tab:visual-errors}
+ \begin{tabular}{llrrr}\toprule
+ Dataset & Image & $\Delta_2$ & $\Delta_1$ & $\Delta_\infty$\\\midrule
+ DataOne & Observation & 0.0431543 & 0.1956391 & 0.4857791\\
+         & Inverse & 0.0988804 & 0.4312472 & 0.4094070\\
+         & Visual ($\mu=0.03$) & 0.0202600 & 0.1677190 & 0.3105910\\\midrule
+ DataTwo & Observation & 0.0689801 & 0.2358137 & 0.6093599\\
+         & Inverse & 27001.24 & 228.0712 & 173.6755\\
+         & Visual ($\mu=0.01$) & 0.0308108 & 0.2128862 & 0.3853990\\\bottomrule
+ \end{tabular}
+\end{table}
+\FloatBarrier
+
+\subsection{Behaviour for very small and very large parameters}
+As $\mu\to0$, the reconstruction tends to the inverse-filter result because neither PSF has an exactly zero sampled response. The distances consequently approach the inverse values in Table~\ref{tab:visual-errors}, rather than zero.
+
+As $\mu\to\infty$, Equation~\eqref{eq:regulariser} suppresses every non-DC coefficient, but does not penalise the constant component. Therefore
+\begin{equation}
+ G_\mu(0,0)=\frac{1}{H(0,0)},\qquad
+ \widehat x_\infty=\frac{\operatorname{mean}(y)}{\sum h}\,\mathbf{1}.
+ \label{eq:limit}
+\end{equation}
+The two PSFs have unit DC gain, so the limiting images have intensities $2.22298$ and $2.22328$, respectively. Their distances are listed in Table~\ref{tab:limits}. They need not approach one: that value would correspond to a zero reconstruction, whereas the difference penalty preserves a nonzero mean. In particular, filling a large dark background with the positive mean can produce $\Delta_1>1$.
+
+\begin{table}[htbp]\centering
+ \caption{Distances of the constant-image limit as $\mu\to\infty$.}\label{tab:limits}
+ \begin{tabular}{lrrr}\toprule
+ Dataset & $\Delta_2$ & $\Delta_1$ & $\Delta_\infty$\\\midrule
+ DataOne & 0.6620570 & 1.2292606 & 0.8217387\\
+ DataTwo & 0.6620570 & 1.2293047 & 0.8217140\\\bottomrule
+ \end{tabular}
+\end{table}
+\FloatBarrier
+
+\section{Discussion and conclusion}
+The experiments show that directly reversing a blur is unreliable when its transfer function contains small values. DataTwo is the clearest example: although no sampled coefficient is exactly zero, the inverse strongly amplifies noise near the box filter's attenuation bands. DataOne is less unstable because its central impulse component preserves more high-frequency information.
+
+The Wiener--Hunt estimator improves the result by balancing measurement consistency against smoothness. Writing $Y=HX+B$ makes this compromise explicit:
+\begin{equation}
+ \widehat X-X=(G_\mu H-1)X+G_\mu B.
+\end{equation}
+The first term describes the distortion of the true image, while the second describes propagated noise. Increasing $\mu$ reduces the noise contribution but also smooths genuine image structures. Neither the weakest nor the strongest regularisation is therefore satisfactory.
+
+The visual choices, $0.03$ for DataOne and $0.01$ for DataTwo, both improve the observations and are close to the respective squared-error grid minima. However, the absolute-error and worst-pixel criteria select different compromises. A parameter cannot be considered universally optimal without specifying the evaluation criterion.
+
+The method assumes a known, spatially invariant PSF and periodic boundaries. In a real acquisition, PSF uncertainty and border mismatch can introduce additional errors, while the quadratic penalty may soften important edges. Moreover, reference-based parameter selection is only possible here because the original image is supplied. For data without a reference, a criterion such as generalised cross-validation or an L-curve could be considered. Within the present practical, moderate regularisation recovers useful detail while avoiding the severe instability of the unregularised inverse.
+
+\end{document}

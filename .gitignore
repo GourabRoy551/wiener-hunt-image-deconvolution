@@ -1,0 +1,24 @@
+# Generated build files; the final reports, scientific figures and .mat data stay tracked.
+**/build/
+**/qa/
+**/__pycache__/
+*.py[cod]
+*.aux
+*.bbl
+*.blg
+*.fdb_latexmk
+*.fls
+*.log
+*.out
+*.synctex.gz
+*.toc
+*.zip
+.DS_Store
+Thumbs.db
+*.asv
+*~
+.env
+.env.*
+.venv/
+.idea/
+.vscode/

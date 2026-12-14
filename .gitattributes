@@ -1,0 +1,7 @@
+# Preserve exact supplied bytes and SHA-256 integrity baselines across clones.
+# MATLAB and the included Python/LaTeX sources accept the retained line endings.
+* -text
+*.mat binary
+*.pdf binary
+*.docx binary
+*.png binary

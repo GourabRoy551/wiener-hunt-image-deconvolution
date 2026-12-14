@@ -1,0 +1,926 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" lang="en" xml:lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="generator" content="pandoc" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+  <meta name="author" content="Acquisition and Reconstruction practical" />
+  <meta name="dcterms.date" content="2026-11-21" />
+  <title>Lab 1: Wiener-Hunt deconvolution</title>
+  <style>
+    html {
+      line-height: 1.5;
+      font-family: Georgia, serif;
+      font-size: 11pt;
+      color: #1a1a1a;
+      background-color: #fdfdfd;
+    }
+    body {
+      margin: 0 auto;
+      max-width: 36em;
+      padding-left: 50px;
+      padding-right: 50px;
+      padding-top: 50px;
+      padding-bottom: 50px;
+      hyphens: auto;
+      word-wrap: break-word;
+      text-rendering: optimizeLegibility;
+      font-kerning: normal;
+    }
+    @media (max-width: 600px) {
+      body {
+        font-size: 0.9em;
+        padding: 1em;
+      }
+    }
+    @media print {
+      body {
+        background-color: transparent;
+        color: black;
+        font-size: 12pt;
+      }
+      p, h2, h3 {
+        orphans: 3;
+        widows: 3;
+      }
+      h2, h3, h4 {
+        page-break-after: avoid;
+      }
+    }
+    p {
+      margin: 1em 0;
+    }
+    a {
+      color: #1a1a1a;
+    }
+    a:visited {
+      color: #1a1a1a;
+    }
+    img {
+      max-width: 100%;
+    }
+    h1, h2, h3, h4, h5, h6 {
+      margin-top: 1.4em;
+    }
+    h5, h6 {
+      font-size: 1em;
+      font-style: italic;
+    }
+    h6 {
+      font-weight: normal;
+    }
+    ol, ul {
+      padding-left: 1.7em;
+      margin-top: 1em;
+    }
+    li > ol, li > ul {
+      margin-top: 0;
+    }
+    blockquote {
+      margin: 1em 0 1em 1.7em;
+      padding-left: 1em;
+      border-left: 2px solid #e6e6e6;
+      color: #606060;
+    }
+    code {
+      font-family: Menlo, Monaco, 'Lucida Console', Consolas, monospace;
+      font-size: 85%;
+      margin: 0;
+    }
+    pre {
+      margin: 1em 0;
+      overflow: auto;
+    }
+    pre code {
+      padding: 0;
+      overflow: visible;
+    }
+    .sourceCode {
+     background-color: transparent;
+     overflow: visible;
+    }
+    hr {
+      background-color: #1a1a1a;
+      border: none;
+      height: 1px;
+      margin: 1em 0;
+    }
+    table {
+      margin: 1em 0;
+      border-collapse: collapse;
+      width: 100%;
+      overflow-x: auto;
+      display: block;
+      font-variant-numeric: lining-nums tabular-nums;
+    }
+    table caption {
+      margin-bottom: 0.75em;
+    }
+    tbody {
+      margin-top: 0.5em;
+      border-top: 1px solid #1a1a1a;
+      border-bottom: 1px solid #1a1a1a;
+    }
+    th {
+      border-top: 1px solid #1a1a1a;
+      padding: 0.25em 0.5em 0.25em 0.5em;
+    }
+    td {
+      padding: 0.125em 0.5em 0.25em 0.5em;
+    }
+    header {
+      margin-bottom: 4em;
+      text-align: center;
+    }
+    #TOC li {
+      list-style: none;
+    }
+    #TOC a:not(:hover) {
+      text-decoration: none;
+    }
+    code{white-space: pre-wrap;}
+    span.smallcaps{font-variant: small-caps;}
+    span.underline{text-decoration: underline;}
+    div.column{display: inline-block; vertical-align: top; width: 50%;}
+    div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+    ul.task-list{list-style: none;}
+    pre > code.sourceCode { white-space: pre; position: relative; }
+    pre > code.sourceCode > span { display: inline-block; line-height: 1.25; }
+    pre > code.sourceCode > span:empty { height: 1.2em; }
+    .sourceCode { overflow: visible; }
+    code.sourceCode > span { color: inherit; text-decoration: inherit; }
+    div.sourceCode { margin: 1em 0; }
+    pre.sourceCode { margin: 0; }
+    @media screen {
+    div.sourceCode { overflow: auto; }
+    }
+    @media print {
+    pre > code.sourceCode { white-space: pre-wrap; }
+    pre > code.sourceCode > span { text-indent: -5em; padding-left: 5em; }
+    }
+    pre.numberSource code
+      { counter-reset: source-line 0; }
+    pre.numberSource code > span
+      { position: relative; left: -4em; counter-increment: source-line; }
+    pre.numberSource code > span > a:first-child::before
+      { content: counter(source-line);
+        position: relative; left: -1em; text-align: right; vertical-align: baseline;
+        border: none; display: inline-block;
+        -webkit-touch-callout: none; -webkit-user-select: none;
+        -khtml-user-select: none; -moz-user-select: none;
+        -ms-user-select: none; user-select: none;
+        padding: 0 4px; width: 4em;
+        color: #aaaaaa;
+      }
+    pre.numberSource { margin-left: 3em; border-left: 1px solid #aaaaaa;  padding-left: 4px; }
+    div.sourceCode
+      {   }
+    @media screen {
+    pre > code.sourceCode > span > a:first-child::before { text-decoration: underline; }
+    }
+    code span.al { color: #ff0000; font-weight: bold; } /* Alert */
+    code span.an { color: #60a0b0; font-weight: bold; font-style: italic; } /* Annotation */
+    code span.at { color: #7d9029; } /* Attribute */
+    code span.bn { color: #40a070; } /* BaseN */
+    code span.bu { } /* BuiltIn */
+    code span.cf { color: #007020; font-weight: bold; } /* ControlFlow */
+    code span.ch { color: #4070a0; } /* Char */
+    code span.cn { color: #880000; } /* Constant */
+    code span.co { color: #60a0b0; font-style: italic; } /* Comment */
+    code span.cv { color: #60a0b0; font-weight: bold; font-style: italic; } /* CommentVar */
+    code span.do { color: #ba2121; font-style: italic; } /* Documentation */
+    code span.dt { color: #902000; } /* DataType */
+    code span.dv { color: #40a070; } /* DecVal */
+    code span.er { color: #ff0000; font-weight: bold; } /* Error */
+    code span.ex { } /* Extension */
+    code span.fl { color: #40a070; } /* Float */
+    code span.fu { color: #06287e; } /* Function */
+    code span.im { } /* Import */
+    code span.in { color: #60a0b0; font-weight: bold; font-style: italic; } /* Information */
+    code span.kw { color: #007020; font-weight: bold; } /* Keyword */
+    code span.op { color: #666666; } /* Operator */
+    code span.ot { color: #007020; } /* Other */
+    code span.pp { color: #bc7a00; } /* Preprocessor */
+    code span.sc { color: #4070a0; } /* SpecialChar */
+    code span.ss { color: #bb6688; } /* SpecialString */
+    code span.st { color: #4070a0; } /* String */
+    code span.va { color: #19177c; } /* Variable */
+    code span.vs { color: #4070a0; } /* VerbatimString */
+    code span.wa { color: #60a0b0; font-weight: bold; font-style: italic; } /* Warning */
+  </style>
+  <script src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-chtml-full.js" type="text/javascript"></script>
+  <!--[if lt IE 9]>
+    <script src="//cdnjs.cloudflare.com/ajax/libs/html5shiv/3.7.3/html5shiv-printshiv.min.js"></script>
+  <![endif]-->
+  
+  
+  
+  
+</head>
+<body>
+<header id="title-block-header">
+<h1 class="title">Image deconvolution with the Wiener-Hunt method</h1>
+<p class="subtitle">Lab 1: derivations, MATLAB implementation and measured results</p>
+<p class="author">Acquisition and Reconstruction practical</p>
+<p class="date">21 November 2026</p>
+</header>
+<nav id="TOC" role="doc-toc">
+<ul>
+<li><a href="#introduction">1. Introduction</a></li>
+<li><a href="#theory-q1-and-q2">2. Theory: Q1 and Q2</a>
+<ul>
+<li><a href="#q1-derive-the-penalised-least-squares-solution">2.1 Q1: derive the penalised least-squares solution</a></li>
+<li><a href="#q2-diagonalise-the-periodic-operators">2.2 Q2: diagonalise the periodic operators</a></li>
+<li><a href="#relation-to-wiener-filtering">2.3 Relation to Wiener filtering</a></li>
+</ul></li>
+<li><a href="#implementation">3. Implementation</a>
+<ul>
+<li><a href="#the-six-step-recipe-on-page-4">3.1 The six-step recipe on page 4</a></li>
+<li><a href="#fft-centring-scaling-and-pixel-coordinates">3.2 FFT centring, scaling and pixel coordinates</a></li>
+<li><a href="#inverse-safeguards-and-reproducibility">3.3 Inverse safeguards and reproducibility</a></li>
+</ul></li>
+<li><a href="#results">4. Results</a>
+<ul>
+<li><a href="#q3-observations-and-their-spectra">4.1 Q3: observations and their spectra</a></li>
+<li><a href="#q4-impulse-responses-and-transfer-functions">4.2 Q4: impulse responses and transfer functions</a></li>
+<li><a href="#q5-implementation-and-forward-model-check">4.3 Q5: implementation and forward-model check</a></li>
+<li><a href="#q6-the-unregularised-inverse">4.4 Q6: the unregularised inverse</a></li>
+<li><a href="#q7-regularisation-sweep-and-visual-choices">4.5 Q7: regularisation sweep and visual choices</a></li>
+<li><a href="#q8-oracle-distance-study-with-focus-on-datatwo">4.6 Q8: oracle distance study, with focus on DataTwo</a>
+<ul>
+<li><a href="#the-two-parameter-limits">The two parameter limits</a></li>
+</ul></li>
+</ul></li>
+<li><a href="#discussion-and-conclusion">5. Discussion and conclusion</a></li>
+<li><a href="#understand-it-yourself">6. Understand it yourself</a></li>
+<li><a href="#appendix-execution-files-and-numerical-summary">7. Appendix: execution, files and numerical summary</a>
+<ul>
+<li><a href="#run-everything">7.1 Run everything</a></li>
+<li><a href="#files">7.2 Files</a></li>
+<li><a href="#key-numerical-results-in-one-place">7.3 Key numerical results in one place</a></li>
+</ul></li>
+</ul>
+</nav>
+<h1 id="introduction">1. Introduction</h1>
+<p>A blurred image mixes neighbouring pixels. A bright point becomes a small spot, and a sharp boundary becomes a gradual transition. Deconvolution tries to reverse that mixing. It is difficult because blur weakens fine details, while measurement noise can remain present at those same spatial frequencies. Simply boosting the weakened frequencies boosts the noise as well.</p>
+<p>We use the observation model from the practical, equation (1):</p>
+<p><span class="math display">\[y_{n,m}=\sum_{p=-P}^{P}\sum_{q=-Q}^{Q}h_{p,q}x_{n-p,m-q}+b_{n,m},
+\qquad y=h*x+b.\]</span></p>
+<p>Here <span class="math inline">\(x\)</span> is the unknown sharp image, <span class="math inline">\(h\)</span> is the known point spread function (PSF), <span class="math inline">\(y\)</span> is the observed image and <span class="math inline">\(b\)</span> represents additive noise and possible model error. A PSF describes the image of a single point. The star in <span class="math inline">\(h*x\)</span> means convolution, whereas a superscript star later means complex conjugation. A low-pass blur passes slowly changing image structures more strongly than rapidly alternating pixels.</p>
+<p>The inverse problem is ill-conditioned when small measurement changes produce large reconstruction changes; it is non-unique if the blur completely removes some frequencies. A regulariser supplies a preference for plausible images, here images whose neighbouring pixels usually have similar values. This preference must allow some edges rather than force every pixel to be equal.</p>
+<p>The supplied files contain the same 256 by 256 ground truth and two different 7 by 7 PSFs. We use <code>DataOne.mat</code>, <code>DataTwo.mat</code> and <code>TrueImage</code>, which are the actual names; the brief uses <code>Data1</code>, <code>Data2</code> and <code>TrueIma</code>. All experiments below were executed in MATLAB R2025a using the supplied FFT helpers without modifying them. The brief is J.-F. Giovannelli, <em>Image deconvolution: Wiener-Hunt method</em>, 23 October 2020, pp. 1-6. Equation and question references below refer to that local brief.</p>
+<h1 id="theory-q1-and-q2">2. Theory: Q1 and Q2</h1>
+<h2 id="q1-derive-the-penalised-least-squares-solution">2.1 Q1: derive the penalised least-squares solution</h2>
+<p>Flatten an image into a vector solely for the derivation. The code never builds the large matrices. Let <span class="math inline">\(H\)</span> describe blur and let <span class="math inline">\(D\)</span> describe differences. In two dimensions, <span class="math inline">\(D\)</span> can be understood as the vertical stacking of row and column difference operators. We minimise the criterion in section 1.2 of the brief:</p>
+<p><span class="math display">\[J(x)=\|y-Hx\|_2^2+\mu\|Dx\|_2^2,\qquad \mu\geq0.\]</span></p>
+<p>The first term measures how well a reblurred reconstruction predicts the observation. The second penalises roughness. The nonnegative scalar <span class="math inline">\(\mu\)</span> controls their relative importance. Expand the real-valued quadratic, using <span class="math inline">\((AB)^T=B^TA^T\)</span> and the fact that a scalar equals its transpose:</p>
+<p><span class="math display">\[\begin{aligned}
+J(x)&amp;=(y-Hx)^T(y-Hx)+\mu x^TD^TDx\\
+&amp;=y^Ty-y^THx-x^TH^Ty+x^TH^THx+\mu x^TD^TDx\\
+&amp;=y^Ty-2x^TH^Ty+x^T(H^TH+\mu D^TD)x.
+\end{aligned}\]</span></p>
+<p>For a constant vector <span class="math inline">\(a\)</span>, <span class="math inline">\(\nabla_x(x^Ta)=a\)</span>. For a constant matrix <span class="math inline">\(A\)</span>, <span class="math inline">\(\nabla_x(x^TAx)=(A+A^T)x\)</span>; here <span class="math inline">\(A=H^TH+\mu D^TD\)</span> is symmetric. Thus</p>
+<p><span class="math display">\[\nabla J(x)=-2H^Ty+2(H^TH+\mu D^TD)x.\]</span></p>
+<p>Setting the gradient to zero gives the normal equation</p>
+<p><span class="math display">\[(H^TH+\mu D^TD)\widehat x=H^Ty.\]</span></p>
+<p>If this matrix is invertible, equation (5) follows:</p>
+<p><span class="math display">\[\boxed{\widehat x=(H^TH+\mu D^TD)^{-1}H^Ty.}\]</span></p>
+<p>Why is it a minimum? The Hessian is <span class="math inline">\(\nabla^2J=2(H^TH+\mu D^TD)\)</span>. For any vector <span class="math inline">\(v\)</span>,</p>
+<p><span class="math display">\[v^T\nabla^2Jv=2\|Hv\|_2^2+2\mu\|Dv\|_2^2\geq0.\]</span></p>
+<p>Therefore <span class="math inline">\(J\)</span> is convex, so a stationary point is a global minimum. For <span class="math inline">\(\mu&gt;0\)</span> it is strictly convex, with a unique minimum, exactly when <span class="math inline">\(\ker H\cap\ker D=\{0\}\)</span>. Differences cannot identify a constant image because its differences are zero; the blur must therefore identify that constant component. Both supplied PSFs have nonzero DC gain, so they do. If a common nullspace exists, the inverse formula is invalid and minimisers are not unique; a pseudoinverse can specify one minimiser.</p>
+<p>When <span class="math inline">\(\mu=0\)</span>, <span class="math inline">\(J\)</span> is ordinary least squares. If square <span class="math inline">\(H\)</span> is nonsingular, <span class="math inline">\((H^TH)^{-1}H^T=H^{-1}\)</span>, and <span class="math inline">\(\widehat x=x+H^{-1}b\)</span>. A small singular value of <span class="math inline">\(H\)</span> becomes a large singular value of <span class="math inline">\(H^{-1}\)</span>, amplifying the corresponding noise component. The eigenvalues of <span class="math inline">\(H^TH\)</span> are squared singular values, worsening its condition number. If <span class="math inline">\(H\)</span> is singular, the ordinary inverse does not exist. A finite discrete blur can also be invertible yet practically unusable because its smallest singular value is extremely small; DataTwo demonstrates this distinction.</p>
+<h2 id="q2-diagonalise-the-periodic-operators">2.2 Q2: diagonalise the periodic operators</h2>
+<p>The circulant approximation connects opposite borders: the right edge neighbours the left edge, and the bottom neighbours the top. In 2D, the operators are block circulant with circulant blocks. Complex exponentials are their eigenvectors: shifting <span class="math inline">\(\exp(2\pi i\nu n)\)</span> multiplies it by a phase, so convolution multiplies each exponential by one eigenvalue. The Fourier transform expands the image in these eigenvectors.</p>
+<p>Let <span class="math inline">\(F\)</span> be the unitary, centred 2D Fourier transform, so <span class="math inline">\(F^\dagger F=FF^\dagger=I\)</span> and <span class="math inline">\(F^{-1}=F^\dagger\)</span>. The dagger denotes conjugate transpose. From equation (6),</p>
+<p><span class="math display">\[\widetilde H=F^\dagger\Lambda_hF,\qquad \widetilde D=F^\dagger\Lambda_dF.\]</span></p>
+<p>The identities used next are <span class="math inline">\((AB)^\dagger=B^\dagger A^\dagger\)</span>, <span class="math inline">\((F^\dagger)^\dagger=F\)</span>, and <span class="math inline">\(FF^\dagger=I\)</span>. For real spatial operators their transpose equals their adjoint; a real operator is not necessarily symmetric. We do not assume <span class="math inline">\(H=H^\dagger\)</span> in general.</p>
+<p><span class="math display">\[\begin{aligned}
+\widetilde H^\dagger&amp;=F^\dagger\Lambda_h^\dagger F,\\
+\widetilde H^\dagger\widetilde H&amp;=F^\dagger\Lambda_h^\dagger FF^\dagger\Lambda_hF
+=F^\dagger\Lambda_h^\dagger\Lambda_hF,\\
+\widetilde D^\dagger\widetilde D&amp;=F^\dagger\Lambda_d^\dagger\Lambda_dF.
+\end{aligned}\]</span></p>
+<p>Write <span class="math inline">\(A=\Lambda_h^\dagger\Lambda_h+\mu\Lambda_d^\dagger\Lambda_d\)</span>. Then the normal matrix is <span class="math inline">\(F^\dagger AF\)</span>. Its inverse, when it exists, is <span class="math inline">\(F^\dagger A^{-1}F\)</span>: multiplying these two expressions cancels the adjacent <span class="math inline">\(FF^\dagger\)</span> and leaves <span class="math inline">\(I\)</span>. Substitution into Q1 gives</p>
+<p><span class="math display">\[\begin{aligned}
+\widehat x
+&amp;=(F^\dagger AF)^{-1}F^\dagger\Lambda_h^\dagger Fy\\
+&amp;=F^\dagger A^{-1}FF^\dagger\Lambda_h^\dagger Fy\\
+&amp;=F^\dagger A^{-1}\Lambda_h^\dagger Fy.
+\end{aligned}\]</span></p>
+<p>Multiplying by <span class="math inline">\(F\)</span> and defining <span class="math inline">\(\mathring y=Fy\)</span> and <span class="math inline">\(\mathring{\widehat x}=F\widehat x\)</span> yields equation (7):</p>
+<p><span class="math display">\[\boxed{\mathring{\widehat x}=
+(\Lambda_h^\dagger\Lambda_h+\mu\Lambda_d^\dagger\Lambda_d)^{-1}
+\Lambda_h^\dagger\mathring y.}\]</span></p>
+<p>All matrices inside the parentheses are diagonal. Multiplication, conjugation and inversion act on individual diagonal entries, giving equations (8)-(9):</p>
+<p><span class="math display">\[\boxed{G(\nu_x,\nu_y)=
+\frac{H(\nu_x,\nu_y)^*}{|H(\nu_x,\nu_y)|^2+\mu |D(\nu_x,\nu_y)|^2},
+\quad \widehat X=GY.}\]</span></p>
+<p>Here <span class="math inline">\(H(\nu_x,\nu_y)\)</span> denotes the transfer function, rather than the large spatial matrix. Unitarity also gives Parseval’s identity <span class="math inline">\(\|Fz\|_2^2=\|z\|_2^2\)</span>, so the objective separates as a sum of scalar frequency objectives:</p>
+<p><span class="math display">\[J=\sum_{\nu_x,\nu_y}\left(|Y-HX|^2+\mu |D|^2|X|^2\right).\]</span></p>
+<p>For <span class="math inline">\(\mu=0\)</span> and <span class="math inline">\(H\ne0\)</span>, <span class="math inline">\(G=H^*/|H|^2=1/H\)</span>. Near a transfer zero, even small noise is strongly amplified. For <span class="math inline">\(\mu&gt;0\)</span>, the second denominator term limits that amplification wherever <span class="math inline">\(D\)</span> is nonzero. The two difference kernels on page 5 lead to</p>
+<p><span class="math display">\[|D|^2=|D_c|^2+|D_r|^2
+=4\sin^2(\pi\nu_x)+4\sin^2(\pi\nu_y).\]</span></p>
+<p>It vanishes only at DC on this grid. This identity also explains why regularisation penalises fast variations more strongly. The optional four-neighbour Laplacian has response <span class="math inline">\(L=4-2\cos(2\pi\nu_x)-2\cos(2\pi\nu_y)\)</span> and penalises <span class="math inline">\(|L|^2\)</span>, rather than <span class="math inline">\(L\)</span>; its parameter is therefore not directly comparable to the gradient parameter.</p>
+<p>The FFT saves memory and computation, but periodic boundaries can create wrap-around interactions and ringing when opposite edges do not match. This is a modelling assumption, not a claim that all physical camera blurs are periodic. Here the direct circular forward-model check is consistent with the supplied observations up to a small residual.</p>
+<h2 id="relation-to-wiener-filtering">2.3 Relation to Wiener filtering</h2>
+<p>The familiar Wiener frequency filter is <span class="math inline">\(H^*/(|H|^2+S_b/S_x)\)</span> for stationary signal and noise spectra <span class="math inline">\(S_x,S_b\)</span>. Our expression has the same structure with <span class="math inline">\(S_b/S_x\)</span> replaced by <span class="math inline">\(\mu|D|^2\)</span>. With white Gaussian noise of variance <span class="math inline">\(\sigma_b^2\)</span> and a Gaussian smoothness prior proportional to <span class="math inline">\(\exp[-\lambda\|Dx\|^2/2]\)</span>, minimising the negative log posterior gives our objective after multiplication by <span class="math inline">\(2\sigma_b^2\)</span>, with <span class="math inline">\(\mu=\lambda\sigma_b^2\)</span>. The gradient prior alone is improper on constants; the data identify DC here. This is the regularised least-squares form called Wiener-Hunt in the practical: a Wiener-type linear frequency filter using a prescribed quadratic smoothness model. No signal spectrum is estimated from the observations in this implementation.</p>
+<h1 id="implementation">3. Implementation</h1>
+<h2 id="the-six-step-recipe-on-page-4">3.1 The six-step recipe on page 4</h2>
+<p><code>deconvWH(y,h,mu,regType)</code> implements the recipe as follows:</p>
+<ol type="1">
+<li><code>H = MyFFT2RI(h,N)</code> computes the blur eigenvalues.</li>
+<li><code>MyFFT2RI</code> transforms each small centred difference kernel, and their squared magnitudes are added to obtain <code>absD2</code>.</li>
+<li><code>G = conj(H)./(abs(H).^2+mu*absD2)</code> computes the restoring filter on identifiable bins.</li>
+<li><code>MyFFT2(y)</code> computes the observation coefficients.</li>
+<li><code>G.*MyFFT2(y)</code> multiplies corresponding frequency bins. The dot is essential: this is element-wise multiplication.</li>
+<li><code>real(MyIFFT2(...))</code> returns the restored spatial image. The imaginary remainder is only floating-point roundoff for these real inputs and conjugate-symmetric responses.</li>
+</ol>
+<p>The function validates its inputs, defaults to <code>gradient</code>, and optionally accepts <code>laplacian</code>. No dense blur or difference matrix is constructed, in accordance with Remark 1. It stores only image-sized arrays; the FFT costs order <span class="math inline">\(N^2\log N\)</span> for an <span class="math inline">\(N\)</span> by <span class="math inline">\(N\)</span> image.</p>
+<h2 id="fft-centring-scaling-and-pixel-coordinates">3.2 FFT centring, scaling and pixel coordinates</h2>
+<p><code>MyFFT2(x) = fftshift(fft2(x))/N</code> for these square images. MATLAB’s 2D forward FFT has <span class="math inline">\(N^2\)</span> samples, so division by <span class="math inline">\(N=\sqrt{N^2}\)</span> makes this transform unitary. <code>fftshift</code> moves the zero-frequency coefficient to the centre. <code>MyIFFT2(X) = ifft2(fftshift(X))*N</code> reverses it. Because <span class="math inline">\(N=256\)</span> is even, <code>fftshift</code> is its own inverse; odd image sizes are explicitly rejected rather than silently mishandled by the supplied helper.</p>
+<p><code>MyFFT2RI</code> has a different role. It embeds the odd-sized PSF into an <span class="math inline">\(N\)</span> by <span class="math inline">\(N\)</span> zero array with its centre at index <span class="math inline">\(N/2+1\)</span>. Its inner <code>fftshift</code> moves that centre to array index (1,1), the FFT’s origin. Without this step the kernel would introduce an unintended phase ramp and image shift. Its outer <code>fftshift</code> centres the frequency coefficients to match <code>MyFFT2</code>. There is no division by <span class="math inline">\(N\)</span>: these are convolution eigenvalues, not unitary image coefficients. Applying image normalisation to the PSF would make the forward blur too small by a factor <span class="math inline">\(N\)</span>.</p>
+<p>The axis <code>nu = (-N/2:N/2-1)/N</code> runs from -0.5 to <span class="math inline">\(0.5-1/N\)</span> cycles/pixel with spacing <span class="math inline">\(1/N\)</span>. The centre is <span class="math inline">\((0,0)\)</span>: DC or zero frequency. Nearby bins represent slow variations; frequencies near the edges represent rapid horizontal or vertical variations. Corners are high in both directions. The vertical frequency axis increases downward to match image row coordinates. Spatial images use column and row indices in pixels. Grayscale figures include colour bars; intensity is in the data’s unspecified numerical units. Restored images normally share the true image’s display range, without clipping their stored numerical values.</p>
+<h2 id="inverse-safeguards-and-reproducibility">3.3 Inverse safeguards and reproducibility</h2>
+<p>For <span class="math inline">\(\mu=0\)</span>, only bins with <span class="math inline">\(|H|\leq\operatorname{eps}(\max|H|)\)</span> are assigned zero gain, and the function warns with their count. This is an explicit numerical pseudoinverse convention. It does not cap small nonzero gains or add hidden regularisation. Neither supplied dataset activates this safeguard: their zero-bin counts are both zero. Thus the inverse failures below are genuine amplification effects, not NaN or Inf handling artefacts.</p>
+<p><code>lab1_main.m</code> locates its own folder, adds the original helper directory to the path, loads both datasets and saves all outputs. Eight display parameters are used for Q7; Q8 uses 201 values in <code>logspace(-10,10,201)</code>. The logarithmic grid spacing is 0.1 decade, so reported optima are discrete grid minima, not exact continuous minimisers. The visual parameters are separate choices, not silently replaced by oracle minima.</p>
+<h1 id="results">4. Results</h1>
+<h2 id="q3-observations-and-their-spectra">4.1 Q3: observations and their spectra</h2>
+<figure>
+<img src="../figures/Q3_DataOne_images.png" alt="DataOne: true image and observed image, with a common intensity range." /><figcaption aria-hidden="true">DataOne: true image and observed image, with a common intensity range.</figcaption>
+</figure>
+<figure>
+<img src="../figures/Q3_DataOne_spectra.png" alt="DataOne: centred observed Fourier magnitude, linear and base-10 logarithmic scales." /><figcaption aria-hidden="true">DataOne: centred observed Fourier magnitude, linear and base-10 logarithmic scales.</figcaption>
+</figure>
+<figure>
+<img src="../figures/Q3_DataTwo_images.png" alt="DataTwo: true image and observed image, with a common intensity range." /><figcaption aria-hidden="true">DataTwo: true image and observed image, with a common intensity range.</figcaption>
+</figure>
+<figure>
+<img src="../figures/Q3_DataTwo_spectra.png" alt="DataTwo: centred observed Fourier magnitude, linear and base-10 logarithmic scales." /><figcaption aria-hidden="true">DataTwo: centred observed Fourier magnitude, linear and base-10 logarithmic scales.</figcaption>
+</figure>
+<p>Both observations lose the thin bright boundary and small tissue structures. DataTwo is more blurred: its uniform square PSF averages the centre as strongly as every neighbouring point in the support. DataOne retains a direct contribution from the central pixel, preserving more fine structure.</p>
+<p>The linear Fourier magnitude is dominated by the central DC peak and nearby low frequencies. The logarithm compresses this dynamic range and makes weak structure and the high-frequency noise floor visible. We plot <span class="math inline">\(\log_{10}(|Y|+\mathrm{eps})\)</span>, not a decibel power spectrum. The epsilon prevents a logarithm of zero; it is unrelated to regularisation. Separate colour bars show each spectrum’s actual range, so apparent brightness alone should not be used to compare magnitudes across panels.</p>
+<p>At high frequencies the two observed spectra have similar background levels. For a quantitative description, the median <span class="math inline">\(|Y|\)</span> over radial frequencies greater than 0.4 cycles/pixel is listed below. This statistic includes residual signal as well as noise; it is not a pure noise-variance estimate.</p>
+<table>
+<thead>
+<tr class="header">
+<th>Dataset</th>
+<th>Median high-frequency |Y|</th>
+<th>Forward residual RMS</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>DataOne</td>
+<td>0.1887929</td>
+<td>0.223429</td>
+</tr>
+<tr class="even">
+<td>DataTwo</td>
+<td>0.1859086</td>
+<td>0.2232837</td>
+</tr>
+</tbody>
+</table>
+<h2 id="q4-impulse-responses-and-transfer-functions">4.2 Q4: impulse responses and transfer functions</h2>
+<figure>
+<img src="../figures/Q4_DataOne_PSF_transfer.png" alt="DataOne: PSF, central row/column profiles, transfer magnitude and logarithmic central cuts." /><figcaption aria-hidden="true">DataOne: PSF, central row/column profiles, transfer magnitude and logarithmic central cuts.</figcaption>
+</figure>
+<figure>
+<img src="../figures/Q4_DataTwo_PSF_transfer.png" alt="DataTwo: PSF, central row/column profiles, transfer magnitude and logarithmic central cuts." /><figcaption aria-hidden="true">DataTwo: PSF, central row/column profiles, transfer magnitude and logarithmic central cuts.</figcaption>
+</figure>
+<p>DataTwo is the 7 by 7 uniform box, with every coefficient <span class="math inline">\(1/49\)</span>. DataOne has coefficient <span class="math inline">\(1/63\)</span> away from its centre and <span class="math inline">\(15/63\)</span> at its centre. Defining <span class="math inline">\(h_B\)</span> as the box and <span class="math inline">\(\delta\)</span> as a unit impulse, this gives</p>
+<p><span class="math display">\[h_{\rm One}=\frac{2}{9}\delta+\frac{7}{9}h_B,\qquad
+H_{\rm One}=\frac{2}{9}+\frac{7}{9}H_B.\]</span></p>
+<p>These exact coefficient relations explain the different behaviour better than simply calling both filters low-pass. Each sums to one and preserves constants. DataOne transmits more high-frequency signal because of its impulse component. DataTwo has a narrower central passband and deeper attenuation bands. A half-amplitude bandwidth is defined here as the first nonnegative horizontal frequency sample where <span class="math inline">\(|H|\leq0.5|H(0)|\)</span>; it is not a half-power bandwidth.</p>
+<table>
+<colgroup>
+<col style="width: 20%" />
+<col style="width: 20%" />
+<col style="width: 20%" />
+<col style="width: 20%" />
+<col style="width: 20%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th>Dataset</th>
+<th>Sum of PSF (DC)</th>
+<th>Half-amplitude frequency (cycles/pixel)</th>
+<th>Minimum sampled |H|</th>
+<th>Maximum inverse |G|</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>DataOne</td>
+<td>1</td>
+<td>0.1054688</td>
+<td>0.04105268</td>
+<td>24.35895</td>
+</tr>
+<tr class="even">
+<td>DataTwo</td>
+<td>1</td>
+<td>0.08984375</td>
+<td>5.041876e-06</td>
+<td>198338.9</td>
+</tr>
+</tbody>
+</table>
+<p>For the box, <span class="math inline">\(H_B(\nu_x,\nu_y)=B(\nu_x)B(\nu_y)\)</span>, where</p>
+<p><span class="math display">\[B(\nu)=\frac{\sin(7\pi\nu)}{7\sin(\pi\nu)},\qquad B(0)=1.\]</span></p>
+<p>The continuous response has zero lines at nonzero multiples of <span class="math inline">\(1/7\)</span> cycles/pixel within the displayed interval. Because 256 is not divisible by 7, the FFT grid misses these exact zeros. Near intersections of zero lines, both factors are small, giving the very small sampled minimum in DataTwo. DataOne’s added constant term prevents these deep notches on the sampled grid. Neither dataset has a numerical-zero Fourier bin.</p>
+<p>The PSFs are symmetric under horizontal/vertical reflection and exchanging axes, so the central row and column curves overlap. This does not imply full rotational isotropy. A square box has axis-dependent attenuation: diagonal cuts are not the same as axis cuts at equal radial frequency. Both filters have square symmetry, rather than exact circular symmetry. A low-pass designation describes the broad attenuation trend; the box also has sidelobes and is not a monotonic ideal low-pass filter.</p>
+<h2 id="q5-implementation-and-forward-model-check">4.3 Q5: implementation and forward-model check</h2>
+<p>We reblur the truth as <span class="math inline">\(y_0=\operatorname{Re}F^{-1}(H F x^\star)\)</span> and form <span class="math inline">\(r=y-y_0\)</span>. We also compute the same periodic blur directly as a sum of shifted images using the PSF coefficients, independently of FFT multiplication. The following are measured results. Relative checks divide a Frobenius error norm by the reference image’s Frobenius norm.</p>
+<table style="width:100%;">
+<colgroup>
+<col style="width: 16%" />
+<col style="width: 16%" />
+<col style="width: 16%" />
+<col style="width: 16%" />
+<col style="width: 16%" />
+<col style="width: 16%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th>Dataset</th>
+<th>Residual norm ||r||2</th>
+<th>Residual RMS</th>
+<th>Residual mean</th>
+<th>FFT round-trip relative error</th>
+<th>FFT vs spatial blur relative error</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>DataOne</td>
+<td>57.19783</td>
+<td>0.223429</td>
+<td>0.0001218445</td>
+<td>3.600315e-16</td>
+<td>3.536312e-16</td>
+</tr>
+<tr class="even">
+<td>DataTwo</td>
+<td>57.16063</td>
+<td>0.2232837</td>
+<td>0.0004298177</td>
+<td>3.600315e-16</td>
+<td>3.488596e-16</td>
+</tr>
+</tbody>
+</table>
+<p>The residual has a small mean and RMS approximately 0.223 for both datasets. The forward-model residual is compatible with additive noise; its RMS alone cannot prove the original noise distribution. The independent spatial check and the FFT round trip agree to floating-point precision, excluding a phase shift or missing normalisation factor in our implementation. A noiseless DataOne forward blur followed by its inverse also reconstructs the truth to relative error below the asserted tolerance <span class="math inline">\(10^{-11}\)</span>. The optional Laplacian branch was executed and checked for finite output; the reported parameter study uses the required first differences throughout.</p>
+<h2 id="q6-the-unregularised-inverse">4.4 Q6: the unregularised inverse</h2>
+<figure>
+<img src="../figures/Q6_DataOne_inverse.png" alt="DataOne: inverse image with fixed and automatic intensity ranges, and its log Fourier magnitude." /><figcaption aria-hidden="true">DataOne: inverse image with fixed and automatic intensity ranges, and its log Fourier magnitude.</figcaption>
+</figure>
+<figure>
+<img src="../figures/Q6_DataTwo_inverse.png" alt="DataTwo: inverse image with fixed and automatic intensity ranges, and its log Fourier magnitude." /><figcaption aria-hidden="true">DataTwo: inverse image with fixed and automatic intensity ranges, and its log Fourier magnitude.</figcaption>
+</figure>
+<table>
+<thead>
+<tr class="header">
+<th>Dataset</th>
+<th>Observed Delta2</th>
+<th>Inverse Delta2</th>
+<th>Inverse Delta1</th>
+<th>Inverse DeltaInf</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>DataOne</td>
+<td>0.04315431</td>
+<td>0.09888035</td>
+<td>0.4312472</td>
+<td>0.409407</td>
+</tr>
+<tr class="even">
+<td>DataTwo</td>
+<td>0.06898009</td>
+<td>27001.24</td>
+<td>228.0712</td>
+<td>173.6755</td>
+</tr>
+</tbody>
+</table>
+<p>DataOne becomes sharper but much grainier. Its inverse is poor under squared and absolute aggregate errors, though its worst-pixel error is smaller than that of the blurred observation: different criteria can disagree even about whether an inverse is an improvement. It does not suffer the catastrophic explosion seen in DataTwo.</p>
+<p>DataTwo’s inverse is dominated by large oscillations because near-zero transfer values produce gains approaching two hundred thousand. The fixed-range image saturates, while its automatic-range view and colour bar reveal the actual amplitude. Peaks in the inverse spectrum appear where the original blur had deep notches. Both arrays remain finite: numerical invertibility is not the same as useful restoration. The almost identical forward-residual RMS values indicate that the large difference here is chiefly explained by the PSFs rather than by a much higher noise level in DataTwo.</p>
+<h2 id="q7-regularisation-sweep-and-visual-choices">4.5 Q7: regularisation sweep and visual choices</h2>
+<figure>
+<img src="../figures/Q7_DataOne_montage.png" alt="DataOne: eight restoration parameters, all shown with the true image intensity limits." /><figcaption aria-hidden="true">DataOne: eight restoration parameters, all shown with the true image intensity limits.</figcaption>
+</figure>
+<figure>
+<img src="../figures/Q7_DataOne_gain_cuts.png" alt="DataOne: horizontal central cuts of the restoring-filter magnitude for the same parameters." /><figcaption aria-hidden="true">DataOne: horizontal central cuts of the restoring-filter magnitude for the same parameters.</figcaption>
+</figure>
+<figure>
+<img src="../figures/Q7_DataTwo_montage.png" alt="DataTwo: eight restoration parameters, all shown with the true image intensity limits." /><figcaption aria-hidden="true">DataTwo: eight restoration parameters, all shown with the true image intensity limits.</figcaption>
+</figure>
+<figure>
+<img src="../figures/Q7_DataTwo_gain_cuts.png" alt="DataTwo: horizontal central cuts of the restoring-filter magnitude for the same parameters." /><figcaption aria-hidden="true">DataTwo: horizontal central cuts of the restoring-filter magnitude for the same parameters.</figcaption>
+</figure>
+<p>Very small parameters leave most of the inverse amplification intact. DataTwo remains visibly unstable at the smallest displayed parameter. Intermediate parameters suppress background grain and oscillation while recovering thinner boundaries than the original blur. At 0.1 and 1 the reconstructions are cleaner but small structures soften. At 100 and <span class="math inline">\(10^4\)</span>, only broad variations remain and the image tends towards its mean.</p>
+<p>The gain cuts show why: away from DC, raising <span class="math inline">\(\mu\)</span> increases the denominator and lowers the gain. They also show that the filter is not simply a hard frequency cutoff. Frequencies are weighted using both the blur and the gradient spectrum. The displayed cuts pass through the horizontal axis; the full 2D maximum can occur away from that cut, particularly near intersections of DataTwo’s notches.</p>
+<p>After inspecting these restorations, the visual choices are <strong>0.03 for DataOne</strong> and <strong>0.01 for DataTwo</strong>. DataOne at 0.03 reduces speckle while retaining the narrow outer boundary; 0.1 appears smoother but loses some small detail. DataTwo at 0.01 is a reasonable sharper compromise, with remaining grain and ringing; 0.1 is cleaner but softer. A visual choice is subjective, and a smaller chosen parameter for DataTwo does not mean that its PSF is better conditioned. The appropriate balance depends on the signal lost by each PSF and on which structures the viewer values.</p>
+<figure>
+<img src="../figures/Q7_DataOne_chosen.png" alt="DataOne: truth, observation, and the chosen regularised reconstruction." /><figcaption aria-hidden="true">DataOne: truth, observation, and the chosen regularised reconstruction.</figcaption>
+</figure>
+<figure>
+<img src="../figures/Q7_DataTwo_chosen.png" alt="DataTwo: truth, observation, and the chosen regularised reconstruction." /><figcaption aria-hidden="true">DataTwo: truth, observation, and the chosen regularised reconstruction.</figcaption>
+</figure>
+<table>
+<thead>
+<tr class="header">
+<th>Dataset</th>
+<th>Visual mu</th>
+<th>Visual Delta2</th>
+<th>Visual Delta1</th>
+<th>Visual DeltaInf</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>DataOne</td>
+<td>0.03</td>
+<td>0.02026004</td>
+<td>0.167719</td>
+<td>0.310591</td>
+</tr>
+<tr class="even">
+<td>DataTwo</td>
+<td>0.01</td>
+<td>0.0308108</td>
+<td>0.2128862</td>
+<td>0.385399</td>
+</tr>
+</tbody>
+</table>
+<h2 id="q8-oracle-distance-study-with-focus-on-datatwo">4.6 Q8: oracle distance study, with focus on DataTwo</h2>
+<p>Using the true image only for evaluation, we compute exactly the pixelwise definitions on page 6:</p>
+<p><span class="math display">\[\Delta_2(\mu)=\frac{\sum_{p,q}(\widehat x_{p,q}(\mu)-x^\star_{p,q})^2}{\sum_{p,q}(x^\star_{p,q})^2},\]</span></p>
+<p><span class="math display">\[\Delta_1(\mu)=\frac{\sum_{p,q}|\widehat x_{p,q}(\mu)-x^\star_{p,q}|}{\sum_{p,q}|x^\star_{p,q}|},\qquad
+\Delta_\infty(\mu)=\frac{\max_{p,q}|\widehat x_{p,q}(\mu)-x^\star_{p,q}|}{\max_{p,q}|x^\star_{p,q}|}.\]</span></p>
+<p>Delta2 is a relative squared error, not its square root. All three criteria are dimensionless. In MATLAB, <code>x(:)</code> vectorises pixels; <code>norm(matrix,1)</code> or <code>norm(matrix,inf)</code> would instead compute induced matrix norms and would be incorrect here. These normalised distances can exceed one. They equal one for a zero reconstruction, but they are not bounded by one.</p>
+<figure>
+<img src="../figures/Q8_DataTwo_distances.png" alt="DataTwo: distances versus mu on logarithmic axes. Red dots mark grid minima; dashed lines mark the visual parameter." /><figcaption aria-hidden="true">DataTwo: distances versus mu on logarithmic axes. Red dots mark grid minima; dashed lines mark the visual parameter.</figcaption>
+</figure>
+<figure>
+<img src="../figures/Q8_DataTwo_optimal_images.png" alt="DataTwo: true image and restorations at each distance-minimising parameter, with a common intensity range." /><figcaption aria-hidden="true">DataTwo: true image and restorations at each distance-minimising parameter, with a common intensity range.</figcaption>
+</figure>
+<figure>
+<img src="../figures/Q8_DataOne_distances.png" alt="DataOne: distances versus mu on logarithmic axes. Red dots mark grid minima; dashed lines mark the visual parameter." /><figcaption aria-hidden="true">DataOne: distances versus mu on logarithmic axes. Red dots mark grid minima; dashed lines mark the visual parameter.</figcaption>
+</figure>
+<figure>
+<img src="../figures/Q8_DataOne_optimal_images.png" alt="DataOne: true image and restorations at each distance-minimising parameter, with a common intensity range." /><figcaption aria-hidden="true">DataOne: true image and restorations at each distance-minimising parameter, with a common intensity range.</figcaption>
+</figure>
+<table>
+<thead>
+<tr class="header">
+<th>Dataset</th>
+<th>Criterion</th>
+<th>Grid-optimal mu</th>
+<th>Minimum distance</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>DataTwo</td>
+<td>Delta2 (squared)</td>
+<td>0.01584893</td>
+<td>0.03001109</td>
+</tr>
+<tr class="even">
+<td>DataTwo</td>
+<td>Delta1</td>
+<td>0.07943282</td>
+<td>0.1763696</td>
+</tr>
+<tr class="odd">
+<td>DataTwo</td>
+<td>DeltaInf</td>
+<td>0.006309573</td>
+<td>0.3797351</td>
+</tr>
+<tr class="even">
+<td>DataOne</td>
+<td>Delta2 (squared)</td>
+<td>0.03162278</td>
+<td>0.02023852</td>
+</tr>
+<tr class="odd">
+<td>DataOne</td>
+<td>Delta1</td>
+<td>0.1</td>
+<td>0.1472541</td>
+</tr>
+<tr class="even">
+<td>DataOne</td>
+<td>DeltaInf</td>
+<td>0.007943282</td>
+<td>0.2658666</td>
+</tr>
+</tbody>
+</table>
+<p>For DataTwo, the squared-error optimum is near the chosen visual parameter, and the worst-pixel optimum prefers a slightly smaller parameter. The absolute-error optimum prefers considerably stronger smoothing. Its background contains many nearly zero pixels, so removing small noise over many such pixels can reduce the sum of absolute errors even while sharp structures become softer. Squared error gives more weight to larger errors, while the infinity criterion depends only on the single worst discrepancy. A sharp high-intensity boundary can therefore favour a different compromise from background denoising. This explains the observed order of optima; the same ordering is not a universal theorem.</p>
+<p>The three oracle-optimal images consequently look different. In particular, the Delta1 result is smoother, while the DeltaInf result retains more sharpness and grain. An image that looks cleaner is not guaranteed to minimise every criterion. The visual choices and oracle optima agree on the need for moderate regularisation, without selecting an identical scalar. Oracle selection is possible only because this teaching dataset supplies the truth.</p>
+<h3 id="the-two-parameter-limits">The two parameter limits</h3>
+<p>For <span class="math inline">\(\mu\to0\)</span>, all sampled transfer values here are nonzero, so the reconstruction tends to the inverse-filter image. Thus the three distances tend to the inverse values in Q6, not to zero. On a grid containing exact transfer zeros, this statement would require the chosen nullspace convention.</p>
+<p>For <span class="math inline">\(\mu\to\infty\)</span>, every non-DC Fourier coefficient tends to zero because the first-difference penalty is strictly positive there. But <span class="math inline">\(|D(0,0)|^2=0\)</span>, so</p>
+<p><span class="math display">\[G(0,0)=\frac{1}{H(0,0)},\qquad
+\widehat x_\infty=\frac{\operatorname{mean}(y)}{\sum h}\,\boldsymbol{1}.\]</span></p>
+<p>Both PSFs have unit DC gain, so the limit is the observed mean image, not the zero image. Its measured limiting distances are:</p>
+<table>
+<thead>
+<tr class="header">
+<th>Dataset</th>
+<th>Mean observed intensity</th>
+<th>Limit Delta2</th>
+<th>Limit Delta1</th>
+<th>Limit DeltaInf</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>DataOne</td>
+<td>2.222976</td>
+<td>0.662057</td>
+<td>1.229261</td>
+<td>0.8217387</td>
+</tr>
+<tr class="even">
+<td>DataTwo</td>
+<td>2.223284</td>
+<td>0.662057</td>
+<td>1.229305</td>
+<td>0.821714</td>
+</tr>
+</tbody>
+</table>
+<p>These values explain the right-hand plateaus. In particular, Delta1 exceeds one in the limit because filling a large dark background with the positive mean can be worse under absolute error than reconstructing zero everywhere. If the regulariser penalised DC, for example an identity penalty, the very-large-parameter result could instead tend to zero and all three distances would approach one. That is a different regularisation model.</p>
+<h1 id="discussion-and-conclusion">5. Discussion and conclusion</h1>
+<p>The reconstruction balances data fit against smoothness. With weak regularisation, the filter has low smoothing bias but high sensitivity to noise. With strong regularisation, the noise contribution is reduced at the cost of systematic loss of edges and small structures. This is the bias-variance trade-off. Writing <span class="math inline">\(Y=HX+B\)</span> makes it explicit:</p>
+<p><span class="math display">\[\widehat X-X=(GH-1)X+GB.\]</span></p>
+<p>The first term is the distortion of the true signal and the second is propagated noise. Raising <span class="math inline">\(\mu\)</span> generally suppresses the second while increasing smoothing in the first. At DC, <span class="math inline">\(GH=1\)</span> for these unit-gain PSFs, so the observed mean is preserved.</p>
+<p>The key experimental lesson is that a known PSF with deep near-zeros can make ordinary inversion unusable even when no sampled value is exactly zero. DataTwo is the stronger example. First-difference regularisation restores useful structure in both cases, but cannot recover every lost detail reliably. The residual checks support the implementation and the forward model; they do not turn the reconstruction into exact truth.</p>
+<p>There are several practical limitations. Real PSFs may be uncertain or vary across the image. The periodic model may create border artefacts. A quadratic penalty smooths genuine edges as well as noise and imposes neither positivity nor explicit edge preservation. The true image is normally unavailable, so the oracle distance study is an evaluation tool rather than a deployable parameter selector.</p>
+<p>Possible extensions are an L-curve comparing residual and roughness norms, generalised cross-validation (GCV) to select regularisation through predictive fit, and Bayesian estimation of the hyperparameter. Each replaces access to ground truth with other assumptions and must be checked against the acquisition model. Non-quadratic penalties such as total variation can preserve boundaries better but usually require iterative optimisation instead of one closed-form Fourier multiplication. Boundary-aware padding or a nonperiodic forward operator can address wrap-around assumptions.</p>
+<h1 id="understand-it-yourself">6. Understand it yourself</h1>
+<ol type="1">
+<li><strong>What does deconvolution recover?</strong> It estimates the sharp image whose blur could explain the observation, while controlling noise amplification.</li>
+<li><strong>Why does mu = 0 fail?</strong> It divides noise by small blur transfer values. The matrix can be invertible and still be badly conditioned.</li>
+<li><strong>Why conjugate H in the numerator?</strong> The normal equation uses the adjoint blur; in the Fourier basis its eigenvalues are the complex conjugates of those of the forward blur.</li>
+<li><strong>Why are two difference filters required?</strong> They penalise horizontal and vertical changes; adding squared magnitudes accounts for both directions without favouring just one axis.</li>
+<li><strong>Is a large mu always better?</strong> It reduces noise but eventually erases useful structure, leaving the observed mean here.</li>
+<li><strong>What does the gain look like for large mu?</strong> It becomes small at nonzero frequencies while its DC gain stays one for a unit-sum PSF. The surviving low-frequency neighbourhood narrows as mu grows.</li>
+<li><strong>Why show logarithmic spectra?</strong> Weak Fourier coefficients and the noise floor are otherwise hidden by the large DC and low-frequency magnitudes.</li>
+<li><strong>Why is MyFFT2RI not divided by N?</strong> It returns convolution eigenvalues. Dividing it would incorrectly rescale the blur operator.</li>
+<li><strong>Why shift the padded PSF before fft2?</strong> The physical kernel centre must be at the FFT’s array origin; otherwise convolution acquires a spatial shift.</li>
+<li><strong>What does the circulant approximation cost?</strong> It imposes periodic neighbours across opposite borders and can introduce nonphysical wrap-around artefacts.</li>
+<li><strong>Why do the three optimal parameters differ?</strong> Squared aggregate error, aggregate absolute error, and worst-pixel error weight discrepancies differently.</li>
+<li><strong>Does Delta2 = 0.03 mean a 3 percent relative Euclidean error?</strong> No. It means a 3 percent relative squared error; the relative Euclidean error is its square root.</li>
+<li><strong>Are the quoted optimal values exact?</strong> They are minima over a specified 201-point logarithmic grid. A finer search could move them.</li>
+<li><strong>Can we choose mu from Delta2 on a real photograph?</strong> Only if the sharp reference is known. Otherwise we need visual judgement or a method such as GCV or an L-curve.</li>
+<li><strong>Why do overlapping row and column cuts not prove isotropy?</strong> They test only two directions; square symmetry does not imply equal response under every rotation.</li>
+<li><strong>Why does the maximum-parameter distance not tend to one?</strong> The difference penalty leaves the constant component unpenalised; the limiting image is nonzero.</li>
+</ol>
+<h1 id="appendix-execution-files-and-numerical-summary">7. Appendix: execution, files and numerical summary</h1>
+<h2 id="run-everything">7.1 Run everything</h2>
+<p>From the workspace root, execute:</p>
+<div class="sourceCode" id="cb1"><pre class="sourceCode powershell"><code class="sourceCode powershell"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a>matlab <span class="op">-</span>batch <span class="st">&quot;run(&#39;Lab1/code/lab1_main.m&#39;)&quot;</span></span></code></pre></div>
+<p>Alternatively, give <code>run</code> the absolute path to <code>lab1_main.m</code> from any current folder. The script resolves data and output paths from its own location. MATLAB regenerates all PNGs at 160 dpi and all measured numbers. It then invokes the small Python report builder so the Markdown tables match the new run. Python requires only its standard library. If Pandoc is available, the builder also produces HTML with MathJax and attempts PDF with XeLaTeX. PDF conversion requires a working TeX installation; its log is saved in <code>results</code>. The HTML uses relative PNG links and loads MathJax from the web for mathematical typesetting; the PDF is self-contained.</p>
+<p>To rebuild the report from already measured results, execute:</p>
+<div class="sourceCode" id="cb2"><pre class="sourceCode powershell"><code class="sourceCode powershell"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a>python Lab1<span class="op">/</span>code<span class="op">/</span>build_report<span class="op">.</span><span class="fu">py</span></span></code></pre></div>
+<p>No random numbers are generated: the fixed noise is already stored in the supplied observations. The original helpers and datasets are used in place. The supplied <code>RNDGamma.m</code> and <code>RNDGauss.m</code> are not used.</p>
+<h2 id="files">7.2 Files</h2>
+<table>
+<colgroup>
+<col style="width: 50%" />
+<col style="width: 50%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th>Location</th>
+<th>Purpose</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><code>code/deconvWH.m</code></td>
+<td>Commented Fourier restoration function and inverse safeguards</td>
+</tr>
+<tr class="even">
+<td><code>code/lab1_main.m</code></td>
+<td>Runs Q3-Q8, numerical assertions and all exports</td>
+</tr>
+<tr class="odd">
+<td><code>code/build_report.py</code></td>
+<td>Builds this report from measured JSON and publishes with Pandoc</td>
+</tr>
+<tr class="even">
+<td><code>figures/Q3_*</code> to <code>figures/Q8_*</code></td>
+<td>Eighteen PNGs covering both datasets</td>
+</tr>
+<tr class="odd">
+<td><code>results/lab1_results.mat</code></td>
+<td>Both result structures, sweep grid and display parameters</td>
+</tr>
+<tr class="even">
+<td><code>results/Data*_restorations.mat</code></td>
+<td>Truth, observation, PSF, transfer, residual and selected images</td>
+</tr>
+<tr class="odd">
+<td><code>results/Data*_distance_curves.csv</code></td>
+<td>All 201 parameters and three distances per dataset</td>
+</tr>
+<tr class="even">
+<td><code>results/optimal_parameters.csv</code></td>
+<td>Six grid-optimal parameter/distance pairs</td>
+</tr>
+<tr class="odd">
+<td><code>results/summary.csv</code>, <code>results/metrics.json</code></td>
+<td>Machine-readable headline and detailed measurements</td>
+</tr>
+<tr class="even">
+<td><code>results/matlab_run.log</code></td>
+<td>Execution messages and verification status</td>
+</tr>
+<tr class="odd">
+<td><code>results/pandoc_*.log</code></td>
+<td>Document-conversion diagnostics</td>
+</tr>
+<tr class="even">
+<td><code>report/Lab1_Report.md</code>, <code>.html</code>, <code>.pdf</code></td>
+<td>Teaching report and converted reading copies</td>
+</tr>
+</tbody>
+</table>
+<h2 id="key-numerical-results-in-one-place">7.3 Key numerical results in one place</h2>
+<p>The tables below collect all three criteria for the observation, inverse, visual reconstruction, individual oracle minima, and infinite-parameter limit. Numerical precision is rounded for reading; MAT, JSON and CSV files retain the calculated values. Intensities and residual norms use the supplied arbitrary intensity units; mu and relative distances are dimensionless.</p>
+<table>
+<thead>
+<tr class="header">
+<th>Dataset</th>
+<th>Image</th>
+<th>Delta2</th>
+<th>Delta1</th>
+<th>DeltaInf</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>DataOne</td>
+<td>Observed</td>
+<td>0.04315431</td>
+<td>0.1956391</td>
+<td>0.4857791</td>
+</tr>
+<tr class="even">
+<td>DataOne</td>
+<td>Inverse</td>
+<td>0.09888035</td>
+<td>0.4312472</td>
+<td>0.409407</td>
+</tr>
+<tr class="odd">
+<td>DataOne</td>
+<td>Visual</td>
+<td>0.02026004</td>
+<td>0.167719</td>
+<td>0.310591</td>
+</tr>
+<tr class="even">
+<td>DataOne</td>
+<td>Constant limit</td>
+<td>0.662057</td>
+<td>1.229261</td>
+<td>0.8217387</td>
+</tr>
+<tr class="odd">
+<td>DataTwo</td>
+<td>Observed</td>
+<td>0.06898009</td>
+<td>0.2358137</td>
+<td>0.6093599</td>
+</tr>
+<tr class="even">
+<td>DataTwo</td>
+<td>Inverse</td>
+<td>27001.24</td>
+<td>228.0712</td>
+<td>173.6755</td>
+</tr>
+<tr class="odd">
+<td>DataTwo</td>
+<td>Visual</td>
+<td>0.0308108</td>
+<td>0.2128862</td>
+<td>0.385399</td>
+</tr>
+<tr class="even">
+<td>DataTwo</td>
+<td>Constant limit</td>
+<td>0.662057</td>
+<td>1.229305</td>
+<td>0.821714</td>
+</tr>
+</tbody>
+</table>
+<table>
+<thead>
+<tr class="header">
+<th>Dataset</th>
+<th>Criterion</th>
+<th>Optimal mu</th>
+<th>Minimum distance</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>DataOne</td>
+<td>Delta2</td>
+<td>0.03162278</td>
+<td>0.02023852</td>
+</tr>
+<tr class="even">
+<td>DataOne</td>
+<td>Delta1</td>
+<td>0.1</td>
+<td>0.1472541</td>
+</tr>
+<tr class="odd">
+<td>DataOne</td>
+<td>DeltaInf</td>
+<td>0.007943282</td>
+<td>0.2658666</td>
+</tr>
+<tr class="even">
+<td>DataTwo</td>
+<td>Delta2</td>
+<td>0.01584893</td>
+<td>0.03001109</td>
+</tr>
+<tr class="odd">
+<td>DataTwo</td>
+<td>Delta1</td>
+<td>0.07943282</td>
+<td>0.1763696</td>
+</tr>
+<tr class="even">
+<td>DataTwo</td>
+<td>DeltaInf</td>
+<td>0.006309573</td>
+<td>0.3797351</td>
+</tr>
+</tbody>
+</table>
+<table>
+<thead>
+<tr class="header">
+<th>Dataset</th>
+<th>Visual mu</th>
+<th>DC gain</th>
+<th>Minimum |H|</th>
+<th>Max inverse gain</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>DataOne</td>
+<td>0.03</td>
+<td>1</td>
+<td>0.04105268</td>
+<td>24.35895</td>
+</tr>
+<tr class="even">
+<td>DataTwo</td>
+<td>0.01</td>
+<td>1</td>
+<td>5.041876e-06</td>
+<td>198338.9</td>
+</tr>
+</tbody>
+</table>
+<table>
+<thead>
+<tr class="header">
+<th>Dataset</th>
+<th>Residual norm</th>
+<th>Residual RMS</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>DataOne</td>
+<td>57.19783</td>
+<td>0.223429</td>
+</tr>
+<tr class="even">
+<td>DataTwo</td>
+<td>57.16063</td>
+<td>0.2232837</td>
+</tr>
+</tbody>
+</table>
+</body>
+</html>

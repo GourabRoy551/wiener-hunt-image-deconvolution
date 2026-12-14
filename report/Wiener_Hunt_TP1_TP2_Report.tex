@@ -1,0 +1,470 @@
+% Compile from this directory; see README.md for the complete build sequence.
+% Numerical table fragments are generated directly from verified MATLAB outputs.
+\documentclass[11pt,a4paper]{article}
+\usepackage[margin=22mm,headheight=14pt]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern}
+\usepackage{amsmath,amssymb,bm}
+\usepackage{graphicx,booktabs,array}
+\usepackage{caption}
+\usepackage[hidelinks]{hyperref}
+\usepackage{fancyhdr}
+\usepackage{microtype}
+\hypersetup{pdftitle={Image Deconvolution with the Wiener-Hunt Method: TP1 and TP2},
+pdfauthor={Olena Mikhailova; Narmeen Sabah Siddiqui; Gourab Roy; Ai Yamamoto},
+pdfsubject={Image reconstruction -- supervised and unsupervised Wiener-Hunt deconvolution}}
+\graphicspath{{figures/}}
+\captionsetup{font=small,labelfont=bf,skip=5pt}
+\setlength{\parindent}{1.2em}
+\setlength{\parskip}{3pt}
+\setlength{\textfloatsep}{10pt plus 2pt minus 2pt}
+\setlength{\intextsep}{9pt plus 2pt minus 2pt}
+\setlength{\abovedisplayskip}{7pt plus 2pt minus 2pt}
+\setlength{\belowdisplayskip}{7pt plus 2pt minus 2pt}
+\setlength{\emergencystretch}{1.5em}
+\renewcommand{\arraystretch}{1.12}
+\pagestyle{fancy}\fancyhf{}
+\fancyhead[L]{\small Image reconstruction}
+\fancyhead[R]{\small TP1 and TP2: Wiener--Hunt deconvolution}
+\fancyfoot[C]{\thepage}
+\renewcommand{\headrulewidth}{0.3pt}
+\newcommand{\norm}[1]{\left\lVert#1\right\rVert}
+\newcommand{\abs}[1]{\left\lvert#1\right\rvert}
+\newcommand{\E}{\mathbb{E}}
+\newcommand{\Var}{\operatorname{Var}}
+\newcommand{\Cov}{\operatorname{Cov}}
+\newcommand{\diag}{\operatorname{diag}}
+\newcommand{\source}{Our MATLAB calculations using the supplied course data~\cite{data}.}
+\newcommand{\reportfig}[4]{\begin{figure}[!ht]\centering
+\includegraphics[width=#1\linewidth]{#2}\caption{#3}\label{#4}\end{figure}}
+
+\begin{document}
+\thispagestyle{empty}
+\begin{center}
+{\Large\textsc{Image reconstruction}}\\[9mm]
+{\LARGE\bfseries Image Deconvolution with the\\[2mm] Wiener--Hunt Method}\\[5mm]
+{\large Supervised and Unsupervised Reconstruction}\\[8mm]
+\begin{minipage}{0.94\linewidth}\centering
+\textbf{TP1:} Image deconvolution --- Wiener--Hunt method\\[2mm]
+\textbf{TP2:} Wiener--Hunt method --- unsupervised aspects
+\end{minipage}\\[10mm]
+{\large Olena Mikhailova\\[2mm]
+Narmeen Sabah Siddiqui\\[2mm]
+Gourab Roy\\[2mm]
+Ai Yamamoto}\\[6mm]
+Master's programme --- IPCVAI\\
+Universit\'e de Bordeaux\\[3mm]
+14 December 2026
+\end{center}
+\vspace{5mm}
+\begin{abstract}
+We study the restoration of two blurred and noisy observations using the Wiener--Hunt method. In TP1, we derive the penalised least-squares estimator, implement it with two-dimensional Fourier transforms, and examine the influence of regularisation in the image and frequency domains. A reference-image evaluation gives minimum relative squared errors of 0.02024 and 0.03001 for Data1 and Data2. In TP2, we interpret the estimator through a Gaussian Bayesian model and use Gibbs sampling to estimate the noise and image precisions together with the image. With a first-difference prior, the posterior-mean errors are 0.04013 and 0.03206. Replacing the difference operator with a four-neighbour Laplacian improves them to 0.01701 and 0.02862. Our experiments show that automatic regularisation can approach the reference-based optimum, but its quality depends on the image prior. We also distinguish stable point estimates from precise posterior uncertainty and assess the sensitivity to sampling and initialisation choices.
+\end{abstract}
+\noindent\textbf{Scope.} This report addresses TP1 Questions 1--8 and TP2 Questions 1--6, the optional Question 7, and both practical implementations~\cite{tp1,tp2}. All reported numerical results and figures are from our MATLAB calculations. We retain the supplied point spread functions and evaluate the reconstructions against the reference image only after estimation, except in the explicitly supervised study and the labelled initialisation experiment.
+
+\clearpage
+\section{Observation model and penalised least squares}
+\subsection{Data and forward model}
+The course distribution contains two $256\times256$ observations of the same reference brain image, two $7\times7$ point spread functions (PSFs), and the Fourier and sampling helpers~\cite{data}. We denote the image side length by $n=256$ and the number of pixels by $N=n^2=65\,536$. The files \texttt{DataOne.mat} and \texttt{DataTwo.mat} correspond to Data1 and Data2 in the handouts; their reference variable is \texttt{TrueImage}.
+
+Following the observation model in TP1~\cite[p.~1, Eq.~(1)]{tp1},
+\begin{equation}
+ y_{i,j}=\sum_{p=-P}^{P}\sum_{q=-Q}^{Q}h_{p,q}x_{i-p,j-q}+e_{i,j},
+ \qquad \bm y=H\bm x+\bm e.
+ \label{eq:model}
+\end{equation}
+Here $H$ represents the known blur. Blur suppresses rapid spatial changes, so recovering fine detail requires amplifying weak frequency components. Noise makes this inversion unstable.
+
+\subsection{Minimiser and uniqueness (TP1, Q1)}
+We minimise the criterion specified in TP1~\cite[Sec.~1.2]{tp1}:
+\begin{equation}
+ J(\bm x)=\norm{\bm y-H\bm x}_2^2+\mu\norm{D\bm x}_2^2,
+ \qquad \mu\geq0.
+ \label{eq:criterion}
+\end{equation}
+The first term measures agreement with the data; the second discourages large neighbouring-pixel differences. Expanding the quadratic gives
+\begin{align}
+ J(\bm x)&=\bm y^T\bm y-2\bm x^TH^T\bm y
+       +\bm x^T(H^TH+\mu D^TD)\bm x,\label{eq:expand}\\
+ \nabla J(\bm x)&=-2H^T\bm y+2(H^TH+\mu D^TD)\bm x.\label{eq:gradient}
+\end{align}
+Setting Eq.~\eqref{eq:gradient} to zero yields the normal equations and the Wiener--Hunt solution:
+\begin{equation}
+ (H^TH+\mu D^TD)\widehat{\bm x}=H^T\bm y,
+ \qquad
+ \widehat{\bm x}=(H^TH+\mu D^TD)^{-1}H^T\bm y.
+ \label{eq:wh}
+\end{equation}
+The Hessian is positive semidefinite because, for every $\bm v$,
+\begin{equation}
+ \bm v^T\nabla^2J\,\bm v
+ =2\norm{H\bm v}_2^2+2\mu\norm{D\bm v}_2^2\geq0.
+ \label{eq:hessian}
+\end{equation}
+For $\mu>0$, uniqueness requires $\ker H\cap\ker D=\{0\}$. With the periodic first-difference penalty, only constant images belong to $\ker D$; a unit-sum PSF preserves them, so the intersection is trivial.
+
+\subsection{Unregularised limit}
+For $\mu=0$ and square invertible $H$, Eq.~\eqref{eq:wh} reduces to $\widehat{\bm x}=H^{-1}\bm y=\bm x+H^{-1}\bm e$. Small singular values of $H$ amplify noise. If $H$ is singular, a unique inverse does not exist. This explains why a visually sharper inverse-filtered image can nevertheless have a larger numerical error.
+
+\clearpage
+\section{Fourier solution and numerical implementation}
+\subsection{Circulant approximation (TP1, Q2)}
+Under periodic boundary conditions, convolution operators are diagonalised by the unitary discrete Fourier transform $F$. Replacing the Toeplitz operators by their circulant approximations gives~\cite[Sec.~1.2.1, Eqs.~(6)--(9)]{tp1}
+\begin{equation}
+ \widetilde H=F^\dagger\Lambda_hF,\qquad
+ \widetilde D=F^\dagger\Lambda_dF,\qquad F^\dagger F=FF^\dagger=I.
+ \label{eq:diag}
+\end{equation}
+The adjoint is the transpose for the real spatial operators. Substituting Eq.~\eqref{eq:diag} into Eq.~\eqref{eq:wh}, and using $(F^\dagger AF)^{-1}=F^\dagger A^{-1}F$, we obtain
+\begin{align}
+ \widehat{\bm x}
+ &=F^\dagger(\Lambda_h^\dagger\Lambda_h+\mu\Lambda_d^\dagger\Lambda_d)^{-1}
+       \Lambda_h^\dagger F\bm y,\label{eq:fourierproof}\\
+ \widehat X_{u,v}&=G_\mu(u,v)Y_{u,v},\qquad
+ G_\mu(u,v)=\frac{\overline{H_{u,v}}}{|H_{u,v}|^2+\mu R_{u,v}}.
+ \label{eq:filter}
+\end{align}
+Here $Y=F\bm y$, $\widehat X=F\widehat{\bm x}$, and $R$ is the Fourier multiplier of $D^TD$. Parseval's identity also expresses the criterion as
+\begin{equation}
+ J=\sum_{u,v}|Y_{u,v}-H_{u,v}X_{u,v}|^2
+      +\mu\sum_{u,v}R_{u,v}|X_{u,v}|^2.
+ \label{eq:spectralcriterion}
+\end{equation}
+Thus each frequency requires a scalar division. The transforms cost $O(N\log N)$; no $N\times N$ matrix is formed. Periodicity can introduce wrap-around artefacts where opposite image borders do not agree.
+
+\subsection{Two-dimensional penalty and function (TP1, Q5)}
+We use the horizontal and vertical difference kernels prescribed in TP1~\cite[Sec.~2.3]{tp1}:
+\begin{equation}
+ d_c=\begin{bmatrix}0&0&0\\0&-1&1\\0&0&0\end{bmatrix},\quad
+ d_r=\begin{bmatrix}0&0&0\\0&-1&0\\0&1&0\end{bmatrix},\quad
+ R=|D_c|^2+|D_r|^2.
+ \label{eq:kernels}
+\end{equation}
+At normalised frequencies $(\nu_x,\nu_y)$, this is
+$R=4\sin^2(\pi\nu_x)+4\sin^2(\pi\nu_y)$. It is zero at DC, so regularisation preserves the image mean when $H(0,0)=1$.
+
+Our function \texttt{deconvWH(y,h,mu,regType)} computes the padded and centred PSF transform with \texttt{MyFFT2RI}, constructs $R$, forms Eq.~\eqref{eq:filter}, multiplies it by \texttt{MyFFT2(y)}, and applies \texttt{MyIFFT2}. The image transform is \texttt{fftshift(fft2(y))/n}, which is unitary for these square images; the PSF transfer function is not divided by $n$~\cite{data}. The two conventions must be used together. For $\mu=0$, only numerically zero transfer bins are suppressed; small nonzero values are retained to expose the instability.
+
+\clearpage
+\section{Observed images and spectra (TP1, Q3)}
+We first compare each observation with the reference and inspect its Fourier magnitude on linear and logarithmic scales, as requested in TP1~\cite[Sec.~2.2, Q3]{tp1}. Figure~\ref{fig:observations} uses the unitary transform consistently throughout this report. Spatial images share the reference display range; negative background fluctuations are therefore clipped in the display, although all numerical calculations use the original pixel values.
+
+\reportfig{1.0}{observations.pdf}{Observed and reference images, linear Fourier magnitude, and log-power spectra. Data1 is on the first row and Data2 on the second. Frequency axes are in cycles/pixel. \source}{fig:observations}
+
+Both observations lose fine structures and sharp boundaries. Data2 is more blurred: its observed relative squared error is 0.06898, compared with 0.04315 for Data1. These values include both the blur and noise contributions; they are not direct estimates of blur alone.
+
+After \texttt{fftshift}, zero frequency lies at the centre, and the axes cover $[-0.5,0.5)$ cycles/pixel. Low frequencies represent slowly varying structures near the centre, whereas large absolute frequencies correspond to fine detail and noise. The linear magnitude is dominated by the DC component, approximately 569 in our unitary convention. A logarithmic scale makes the weaker components visible.
+
+We check the forward model by computing the residual $e=y-h*x^\star$, using the supplied reference $x^\star$. Its standard deviation is 0.22343 for Data1 and 0.22329 for Data2. The similar levels indicate that their different inverse-filter behaviour should primarily be explained by their PSFs. For a mean-subtracted noiseless blurred image, the signal-to-noise ratios are 22.18 and 22.08~dB. We state this convention because including the image mean gives a different SNR.
+
+The high-frequency floor is consistent with the residual noise. With a unitary FFT, white noise of variance $\sigma_e^2$ has expected power $\sigma_e^2$ per frequency bin; an unnormalised FFT would instead give $N\sigma_e^2$. The grid-like attenuation in Data2 becomes easier to interpret once its box-filter transfer function is examined in the next section.
+
+\clearpage
+\section{Impulse responses and transfer functions (TP1, Q4)}
+Figure~\ref{fig:psfs} presents each spatial PSF as an image and a central profile, followed by its transfer function and a central frequency cut. These representations address the spatial and spectral comparisons required by TP1~\cite[Sec.~2.2, Q4]{tp1}.
+
+\reportfig{1.0}{psfs.pdf}{PSFs, central spatial profiles, transfer magnitudes and central frequency cuts. Row and column cuts coincide by square symmetry. The graded axes distinguish spatial offsets from normalised frequencies. \source}{fig:psfs}
+
+\begin{table}[!ht]\centering\small
+\caption{Measured PSF properties. Half-amplitude frequencies are the first nonnegative central FFT-grid points below $|H|=0.5$. \source}
+\label{tab:psf}
+\begin{tabular}{lrrrr}\toprule
+Dataset & DC gain & Half-amplitude frequency & $\min|H|$ & $\max|1/H|$\\
+ & & (cycles/pixel) & & \\\midrule
+\input{tables/psf.tex}
+\end{tabular}
+\end{table}
+
+Data2 uses a uniform $7\times7$ box: every coefficient equals $1/49$. Its separable transfer function is
+\begin{equation}
+ H_2(\nu_x,\nu_y)=B(\nu_x)B(\nu_y),\qquad
+ B(\nu)=\frac{\sin(7\pi\nu)}{7\sin(\pi\nu)},\quad B(0)=1.
+ \label{eq:box}
+\end{equation}
+The zeros at nonzero multiples of $1/7$ explain the dark frequency lines. Because 256 is not divisible by seven, the sampled FFT frequencies do not land exactly on them, but some values are extremely small.
+
+Data1 has centre coefficient $15/63$ and all other coefficients $1/63$. Equivalently, $h_1=(7/9)h_2+(2/9)\delta$, hence $H_1=(7/9)H_2+2/9$. This additional point component prevents transfer values from becoming as small as those of Data2. Both filters are low-pass in the sense that their dominant transmission is around DC, but they have sidelobes and are not monotone ideal low-pass filters. Their square symmetry also does not imply rotational isotropy. Both PSFs sum to one, so they preserve a constant image.
+
+\clearpage
+\section{Direct inversion and its failure (TP1, Q6)}
+For $\mu=0$, Eq.~\eqref{eq:filter} becomes $\widehat X=Y/H$ wherever $H\neq0$. The corresponding decomposition,
+\begin{equation}
+ \widehat X=X^\star+E/H,
+ \label{eq:inversenoise}
+\end{equation}
+shows explicitly that the noise is divided by the blur transfer function~\cite[Sec.~2.3, Q6]{tp1}. Figure~\ref{fig:inverse} displays both the automatic reconstruction range and the common reference range so that rescaling cannot hide the failure.
+
+\reportfig{0.98}{inverse.pdf}{Unregularised reconstructions and their log-power spectra. Automatic display ranges reveal the very large Data2 excursions; the common display range allows direct comparison with the reference. \source}{fig:inverse}
+
+\begin{table}[!ht]\centering\small
+\caption{Pixel-domain errors before and after direct inversion. The distances are defined in Eq.~\eqref{eq:distances}. Ranges refer to the unmodified inverse images. \source}
+\label{tab:inverse}
+\begin{tabular}{lrrrrr}\toprule
+Image & $\Delta_2$ & $\Delta_1$ & $\Delta_\infty$ & Minimum & Maximum\\\midrule
+\input{tables/inverse.tex}
+\end{tabular}
+\end{table}
+
+For Data1, direct inversion sharpens some boundaries, but amplifies grain and increases $\Delta_2$ from 0.04315 to 0.09888. For Data2, the reconstruction is dominated by structured noise and reaches approximately $-2000$ to $2166$, far beyond the reference range. Its spectrum contains bright lines close to the box-filter zeros, where the inverse gain reaches about $1.98\times10^5$.
+
+We also tested the numerical conventions independently. Fourier-domain blur and a direct sum of 49 spatial circular shifts agree to relative errors below $4\times10^{-16}$. Inverting a noiseless blurred reference recovers it to relative errors of $2.20\times10^{-15}$ and $3.56\times10^{-13}$. These checks support the phase and scaling of the implementation: the failures in Table~\ref{tab:inverse} are caused by noise amplification, rather than a translated or incorrectly normalised reconstruction.
+
+\clearpage
+\section{Influence of regularisation (TP1, Q7)}
+We vary $\mu$ logarithmically to observe the balance between inversion and smoothing~\cite[Sec.~2.3, Q7]{tp1}. The same display limits are retained across Fig.~\ref{fig:musweep}; Fig.~\ref{fig:freqsweep} shows how the filter and restored spectrum change.
+
+\reportfig{1.0}{mu_sweep.pdf}{Restored images for logarithmically separated $\mu$ values, with $\Delta_2$ in each title. Data1 is above Data2. Small $\mu$ retains amplified noise; very large $\mu$ removes useful structure. \source}{fig:musweep}
+
+\reportfig{0.88}{frequency_sweep.pdf}{Central frequency cuts of $|G_\mu|$ and the restored spectra. The reference spectrum is dashed black. Increasing $\mu$ attenuates unstable frequencies and narrows the effective restored band. \source}{fig:freqsweep}
+
+When $|H|^2\gg\mu R$, the gain approaches $1/H$ and reverses the blur. When $\mu R$ dominates, the gain approaches $\overline H/(\mu R)$ and suppresses unreliable frequencies. Data2 is particularly sensitive to weak regularisation: $\Delta_2$ falls from about $27001$ at $\mu=0$ to 0.970 at $10^{-4}$ and 0.03081 at $10^{-2}$.
+
+From visual examination, we retain $\mu=0.03$ for Data1 and $0.01$ for Data2, favouring thin structures while accepting some grain. A value near 0.1 gives a smoother appearance. At $\mu=1$ the result approaches the blur of the observation, and at $10^4$ most useful structure is lost. Visual choice is therefore partly subjective; the next section measures its consequences using the reference.
+
+\clearpage
+\section{Reference-based parameter selection (TP1, Q8)}
+We evaluate 201 parameters from $10^{-10}$ to $10^{10}$, following the three pixel-vector distances in TP1~\cite[Sec.~2.4]{tp1}:
+\begin{align}
+ \Delta_2(\mu)&=\frac{\sum_{i,j}(\widehat x_{i,j}(\mu)-x^\star_{i,j})^2}
+                         {\sum_{i,j}(x^\star_{i,j})^2},\notag\\
+ \Delta_1(\mu)&=\frac{\sum_{i,j}|\widehat x_{i,j}(\mu)-x^\star_{i,j}|}
+                         {\sum_{i,j}|x^\star_{i,j}|},\notag\\
+ \Delta_\infty(\mu)&=\frac{\max_{i,j}|\widehat x_{i,j}(\mu)-x^\star_{i,j}|}
+                         {\max_{i,j}|x^\star_{i,j}|}.
+ \label{eq:distances}
+\end{align}
+In particular, $\Delta_2$ is a squared relative error, so $\Delta_2=0.03$ corresponds to a relative root-mean-square error of about 17.3\%.
+
+\reportfig{0.96}{oracle_curves.pdf}{The three reference-based distances versus $\mu$. Black dots mark grid minima; dashed lines indicate our visual choices, 0.03 and 0.01. The main quantitative focus is Data2, as requested in TP1. \source}{fig:oracles}
+
+\begin{table}[!ht]\centering\small
+\caption{Grid-optimal parameters and comparison with the visually selected restoration. The last column uses $\mu=0.03$ for Data1 and $0.01$ for Data2. \source}
+\label{tab:oracles}
+\begin{tabular}{llrrr}\toprule
+Dataset & Criterion & Optimal $\mu$ & Minimum distance & At visual $\mu$\\\midrule
+\input{tables/oracle.tex}
+\end{tabular}
+\end{table}
+
+For both datasets, $\mu_\infty<\mu_2<\mu_1$. The maximum error is sensitive to individual sharp structures and favours weaker smoothing. The absolute-error sum is affected by many small background errors and favours stronger smoothing. Our visual parameters lie near the squared-error optima. These grid minima reduce the observed squared errors by approximately 53.1\% and 56.5\%, respectively; they are oracle choices because they require the reference image.
+
+\clearpage
+\section{Optimal restorations and penalty comparison}
+Figure~\ref{fig:optimalimages} shows that the three optimal parameters lead to visibly different noise--detail compromises. We also investigate the alternative kernels provided in TP1~\cite[Sec.~2.3]{tp1}, retaining the same parameter grid and pixel-domain evaluation.
+
+\reportfig{0.98}{oracle_images.pdf}{Reference images and restorations at the three grid-optimal parameters. Criterion 1 denotes $\Delta_2$, criterion 2 denotes $\Delta_1$, and criterion 3 denotes $\Delta_\infty$. Data1 is above Data2. \source}{fig:optimalimages}
+
+The alternative difference operators are
+\begin{equation}
+ L_4=\begin{bmatrix}0&-1&0\\-1&4&-1\\0&-1&0\end{bmatrix},\quad
+ L_8=\begin{bmatrix}-1&-1&-1\\-1&8&-1\\-1&-1&-1\end{bmatrix},\quad
+ S=\begin{bmatrix}1&-2&1\\-2&4&-2\\1&-2&1\end{bmatrix}.
+ \label{eq:alternativekernels}
+\end{equation}
+For each operator $D$, the denominator uses $R=|\mathcal F(D)|^2$. In particular, choosing $D=L_4$ means that the spatial prior precision is $\Pi=L_4^TL_4$, not $L_4$ itself.
+
+\begin{table}[!ht]\centering\small
+\caption{Squared-error oracle comparison for the supplied penalty kernels. Each kernel has its own optimal scale, so its numerical $\mu$ cannot be compared directly with another kernel's $\mu$. \source}
+\label{tab:penalties}
+\begin{tabular}{lrrrr}\toprule
+ & \multicolumn{2}{c}{Data1} & \multicolumn{2}{c}{Data2}\\
+Penalty operator & Optimal $\mu$ & Minimum $\Delta_2$ & Optimal $\mu$ & Minimum $\Delta_2$\\\midrule
+\input{tables/penalties.tex}
+\end{tabular}
+\end{table}
+
+The four-neighbour Laplacian gives the lowest squared errors in this comparison. The separable operator is least effective, especially for Data2, because its Fourier response vanishes on the coordinate axes as well as at DC. It therefore leaves some poorly observed directions unpenalised.
+
+As $\mu\to0$, the errors approach those of direct inversion. As $\mu\to\infty$, the gradient penalty suppresses all non-DC frequencies and the estimate tends to the observed mean, approximately 2.223. The resulting plateaus are $\Delta_2\simeq0.662$, $\Delta_1\simeq1.229$ and $\Delta_\infty\simeq0.822$. The absolute relative error can exceed one because a constant estimate fills the originally dark background. These limits explain the shapes of Fig.~\ref{fig:oracles}.
+
+\clearpage
+\section{Bayesian formulation (TP2, Q1--Q4)}
+TP2 replaces manual hyperparameter selection with a probabilistic model~\cite[Sec.~1]{tp2}. A related hierarchical approach, including uncertain PSF parameters, is developed by Orieux et al.~\cite{orieux2010}. In our experiments the PSF remains known: only the image and two precision parameters are sampled.
+
+\subsection{Likelihood and its constants (Q1)}
+We model the noise as white Gaussian with precision $\gamma_e=1/\sigma_e^2$. The likelihood and its negative logarithm are
+\begin{align}
+ p(\bm y\mid\bm x,\gamma_e)&=(2\pi)^{-N/2}\gamma_e^{N/2}
+          \exp\!\left[-\frac{\gamma_e}{2}\norm{\bm y-H\bm x}_2^2\right],\label{eq:likelihood}\\
+ -\log p&=\frac N2\log(2\pi)-\frac N2\log\gamma_e
+                 +\frac{\gamma_e}{2}\norm{\bm y-H\bm x}_2^2.\notag
+\end{align}
+Comparing with $J_{\rm LS}=-k_y\log p+C_y$ gives the requested constants~\cite[Sec.~1.1, Q1]{tp2}:
+\begin{equation}
+ k_y=\frac{2}{\gamma_e},\qquad
+ C_y=\frac{N}{\gamma_e}\log\!\left(\frac{\gamma_e}{2\pi}\right).
+ \label{eq:likelihoodconstants}
+\end{equation}
+
+\subsection{Image prior and its constants (Q2--Q3)}
+For a proper Gaussian prior with precision $\gamma_x\Pi$, TP2 gives~\cite[Sec.~1.2]{tp2}
+\begin{equation}
+ p(\bm x\mid\gamma_x)=(2\pi)^{-N/2}\det(\Pi)^{1/2}\gamma_x^{N/2}
+                    \exp[-\gamma_x\bm x^T\Pi\bm x/2].
+ \label{eq:prior}
+\end{equation}
+Consequently, $J_0=-k_x\log p+C_x=\bm x^T\Pi\bm x$ when
+\begin{equation}
+ k_x=\frac{2}{\gamma_x},\qquad
+ C_x=\frac{N}{\gamma_x}\log\!\left(\frac{\gamma_x}{2\pi}\right)
+               +\frac{1}{\gamma_x}\log\det\Pi.
+ \label{eq:priorconstants}
+\end{equation}
+The matrix $\Pi=D^TD$ fixes the structure of the smoothness model; $\gamma_x$ sets its strength. Increasing $\gamma_x$ reduces prior variance and makes large differences less probable relative to small differences. For first differences, the low-frequency prior spectrum behaves as $1/(\gamma_x\nu^2)$ away from DC.
+
+As noted in TP2 Remark~1, $D^TD$ is singular on constant images. A proper model can add an arbitrarily small DC penalty, $\Pi_\varepsilon=D^TD+\varepsilon\bm1\bm1^T/N$. An intrinsic formulation instead treats the $N-1$ nonconstant modes explicitly. We follow the handout's $N/2$ convention in the main sampler and separately check the rank correction.
+
+\subsection{Meaning of the regularisation ratio (Q4)}
+Multiplying likelihood and prior produces $\exp[-\gamma_eJ(\bm x)/2]$, with
+\begin{equation}
+ \mu=\gamma_x/\gamma_e.
+ \label{eq:ratio}
+\end{equation}
+Thus more noise, or a stronger smoothness prior, increases regularisation~\cite[Sec.~1.3, Q4]{tp2}. Scaling both precisions equally preserves the conditional reconstruction but changes its uncertainty. The ratio is a noise-to-prior-scale ratio; $1/\gamma_x$ is a prior scale, rather than the marginal variance of every image pixel.
+
+\clearpage
+\section{Posterior distributions and conditional moments}
+\subsection{Full posterior and precision updates (TP2, Q5--Q6)}
+For fixed precisions, the Gaussian posterior has mode and mean equal to Eq.~\eqref{eq:wh}. To estimate the precisions, we use independent Gamma priors in the \emph{shape--rate} convention, $p(\gamma)\propto\gamma^{\alpha-1}e^{-\beta\gamma}$. TP2's extended posterior is~\cite[Secs.~1.3--1.5]{tp2}
+\begin{align}
+ p(\bm x,\gamma_e,\gamma_x\mid\bm y)\propto{}&
+ \gamma_e^{\alpha_e+N/2-1}\gamma_x^{\alpha_x+N/2-1}\notag\\[-1mm]
+ &\times\exp\!\left[-\gamma_e\!\left(\beta_e+\frac{\norm{\bm y-H\bm x}_2^2}{2}\right)
+       -\gamma_x\!\left(\beta_x+\frac{\norm{D\bm x}_2^2}{2}\right)\right].
+ \label{eq:fullposterior}
+\end{align}
+Keeping terms involving one precision gives its Gamma conditional. In the noninformative limit $(\alpha_e,\beta_e)=(\alpha_x,\beta_x)=(0,0)$,
+\begin{align}
+ \gamma_e\mid\bm x,\bm y&\sim\mathcal G\!\left(\frac N2,\frac{\norm{\bm y-H\bm x}_2^2}{2}\right),\notag\\
+ \gamma_x\mid\bm x&\sim\mathcal G\!\left(\frac N2,\frac{\norm{D\bm x}_2^2}{2}\right).
+ \label{eq:gammaconditionals}
+\end{align}
+The Gamma mean is $\alpha/\beta$ and its variance is $\alpha/\beta^2$. Hence the answers to Questions 5 and 6 are
+\begin{align}
+ \E[\gamma_e\mid\bm x,\bm y]&=\frac{N}{\norm{\bm y-H\bm x}_2^2}, &
+ \Var(\gamma_e\mid\bm x,\bm y)&=\frac{2N}{\norm{\bm y-H\bm x}_2^4},\notag\\
+ \E[\gamma_x\mid\bm x]&=\frac{N}{\norm{D\bm x}_2^2}, &
+ \Var(\gamma_x\mid\bm x)&=\frac{2N}{\norm{D\bm x}_2^4}.
+ \label{eq:gammamoments}
+\end{align}
+The first mean is inverse residual power; the second is inverse roughness power. Their conditional relative standard deviations are $\sqrt{2/N}=0.552\%$. This concentration motivates the supplied Gaussian approximation to Gamma sampling. These \emph{conditional} spreads should not be confused with the full posterior variability of the precisions.
+
+\subsection{Image conditional and Fourier proof (optional Q7)}
+Completing the square in the exponent gives~\cite[Sec.~1.6, Eqs.~(7)--(10)]{tp2}
+\begin{equation}
+ \bm x\mid\gamma_e,\gamma_x,\bm y\sim\mathcal N(\bm m,\Sigma),\qquad
+ \Sigma=(\gamma_eH^TH+\gamma_xD^TD)^{-1},\quad
+ \bm m=\gamma_e\Sigma H^T\bm y.
+ \label{eq:gaussianconditional}
+\end{equation}
+Using Eq.~\eqref{eq:diag}, its precision is $F^\dagger(\gamma_e\Lambda_h^\dagger\Lambda_h+
+\gamma_x\Lambda_d^\dagger\Lambda_d)F$. Inversion and multiplication by $F$ therefore yield
+\begin{equation}
+ C_{u,v}=\frac{1}{\gamma_e|H_{u,v}|^2+\gamma_xR_{u,v}},\qquad
+ M_{u,v}=\gamma_eC_{u,v}\overline H_{u,v}Y_{u,v}.
+ \label{eq:fourierconditional}
+\end{equation}
+This proves the requested Fourier expressions. The conditional mean is the Wiener--Hunt estimate at $\gamma_x/\gamma_e$. For real images, conjugate Fourier bins remain paired; \texttt{RNDGauss} enforces that symmetry rather than drawing every complex bin independently~\cite{data}.
+
+\clearpage
+\section{Gibbs implementation and parameter estimates}
+\subsection{Sampling protocol}
+We implement Table~1 of TP2~\cite[Sec.~1.5 and Sec.~2]{tp2}: initialise $X^{(0)}=\mathcal F(y)$, draw $\gamma_e$ and $\gamma_x$ from Eq.~\eqref{eq:gammaconditionals}, and draw $X$ using Eq.~\eqref{eq:fourierconditional}. The energies are evaluated as $\sum|Y-HX|^2$ and $\sum R|X|^2$, which equal their spatial values by Parseval. \texttt{RNDGauss(M,C)} receives the variance; it applies $\sqrt C$ internally. Starting from a zero image would make the roughness rate zero and is rejected.
+
+Our primary runs use 1000 iterations, discard the first 100 and average 900 image samples. The seeds are 20261215 for Data1 and 20261216 for Data2. Ground truth is excluded from the sampler. Online accumulation gives image means and standard deviations without storing every image. We compare \texttt{RNDGamma} with MATLAB's exact \texttt{randg} draw. Start comparisons share a diagnostic seed, distinct from the primary seed, to isolate initialisation effects.
+
+\reportfig{0.98}{gibbs_chains.pdf}{Gradient-prior chains for both datasets. The vertical dashed line marks burn-in 100; horizontal red lines show retained means. Initial transients decrease markedly by approximately iteration 50, while the retained draws remain correlated. \source}{fig:chains}
+
+\begin{table}[!ht]\centering\footnotesize
+\caption{Posterior parameter summaries for both penalties. $\widehat\mu$ is the mean of sampled ratios, and $\widehat\sigma_e=(\overline\gamma_e)^{-1/2}$. Intervals are empirical 2.5th--97.5th percentiles; their Monte Carlo precision is finite. \source}
+\label{tab:hyper}
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{llrrrrl}\toprule
+Data & $D$ & $\overline\gamma_e$ & $\overline\gamma_x$ & $\widehat\mu$ & $\widehat\sigma_e$ & 95\% interval for $\mu$\\\midrule
+\input{tables/hyperparameters.tex}
+\end{tabular}
+\end{table}
+
+With first differences, the Data2 noise estimate is about 2.3\% below its reference residual level. Data1 is less successful: its estimated noise standard deviation is about 36\% too low, and its regularisation ratio is roughly six times below the squared-error oracle. A trace that appears stable is useful evidence, but we assess between-run agreement and correlation before interpreting narrow intervals.
+
+\clearpage
+\section{Posterior images and uncertainty}
+Figure~\ref{fig:posterior} compares posterior means with individual image samples and the reference. Table~\ref{tab:quality} evaluates all four primary runs. The gradient-prior Data2 estimate is close to its oracle squared error, whereas Data1 retains visible grain. Averaging reduces the random fluctuations present in individual posterior samples, as expected from the posterior-mean construction~\cite[Sec.~1.5]{tp2}.
+
+\reportfig{1.0}{posterior_images.pdf}{Gradient-prior posterior results. Spatial reconstruction panels share the reference display range; the rightmost panels show empirical posterior standard deviations. Data1 is above Data2. The reference is used only for evaluation. \source}{fig:posterior}
+
+\begin{table}[!ht]\centering\footnotesize
+\caption{Image errors, mean posterior sample SD and fraction of reference pixels within the posterior mean $\pm2$ sample SD. Coverage is evaluated over all pixels of the provided reference, rather than asserted as a frequentist guarantee. \source}
+\label{tab:quality}
+\setlength{\tabcolsep}{5pt}
+\begin{tabular}{llrrrrr}\toprule
+Data & $D$ & $\Delta_2$ & $\Delta_1$ & $\Delta_\infty$ & Mean SD & Coverage\\\midrule
+\input{tables/quality.tex}
+\end{tabular}
+\end{table}
+
+At fixed precisions the periodic model has a stationary covariance, so each pixel has the same conditional variance. For the hierarchical posterior, however,
+\begin{equation}
+ \Cov(\bm x\mid\bm y)=\E_\gamma[\Cov(\bm x\mid\gamma,\bm y)]
+                  +\Cov_\gamma[\E(\bm x\mid\gamma,\bm y)].
+ \label{eq:totalcovariance}
+\end{equation}
+The second term can vary spatially. Our approximately uniform maps therefore reflect both the conditional model and finite sampling; exact uniformity of the full marginal uncertainty is not assumed. Data2 has the larger uncertainty because its blur removes more information.
+
+Similarly, the fixed-precision result in Eq.~\eqref{eq:gaussianconditional} implies
+\begin{equation}
+ \E[\bm x\mid\bm y]=\E_\gamma[\widehat{\bm x}_{\rm WH}(\gamma_x/\gamma_e)],
+ \label{eq:mixturemean}
+\end{equation}
+which need not equal $\widehat{\bm x}_{\rm WH}(\E[\mu\mid y])$. In our finite runs their relative image differences are 0.51\% for Data1 and 1.06\% for Data2. The agreement is numerical, not an exact identity for the hierarchical mean.
+
+The running gradient-prior $\Delta_2$ values after 1, 10, 100 and 900 retained samples are respectively $(0.06401,0.04256,0.04044,0.04013)$ for Data1 and $(0.12764,0.04180,0.03310,0.03206)$ for Data2. This confirms the benefit of averaging while showing that finite Monte Carlo error remains.
+
+\clearpage
+\section{Prior comparison and robustness}
+\subsection{Effect of the Laplacian image model}
+With $D=L_4$, the precision is $\Pi=L_4^TL_4$ and the low-frequency prior spectrum behaves as $1/\nu^4$. Both restorations improve (Fig.~\ref{fig:lapcomparison}). Noise estimates are within 5\% of their reference levels, and squared errors lie 0.49\% and 2.12\% above the corresponding Laplacian oracle minima.
+
+\reportfig{0.82}{laplacian_comparison.pdf}{Posterior means and absolute error of the Laplacian result. The improvement is especially clear for Data1. \source}{fig:lapcomparison}
+
+We interpret the Data1 mismatch as the gradient model attributing some transmitted high-frequency noise to image structure. Data2 attenuates these frequencies more strongly. The spectra and prior comparison support this explanation, without identifying a unique cause.
+
+\subsection{Sensitivity and convergence checks}
+\begin{table}[!ht]\centering\footnotesize
+\caption{Sensitivity of the gradient-prior $\widehat\mu$. Differences are relative to the primary run. The reference-image initialisation is a diagnostic only; primary inference does not use it. \source}
+\label{tab:sensitivity}
+\begin{tabular}{lrrrr}\toprule
+ & \multicolumn{2}{c}{Data1} & \multicolumn{2}{c}{Data2}\\
+Change & $\widehat\mu$ & Difference & $\widehat\mu$ & Difference\\\midrule
+\input{tables/sensitivity.tex}
+\end{tabular}
+\end{table}
+All tested point estimates remain within 2\% of the primary values. Following multiple-chain diagnostics~\cite{brooks1998}, we split two independently seeded retained chains to compare within- and between-chain variability. An initial-positive-pair autocorrelation estimate gives approximate effective sample sizes (ESS).
+
+\begin{table}[!ht]\centering\footnotesize
+\caption{Gradient-prior diagnostics for the 1000-step runs. ESS and Monte Carlo standard error (MCSE) refer to $\mu$; 900 retained draws are not 900 independent draws. \source}
+\label{tab:diagnostics}
+\begin{tabular}{lrrrrr}\toprule
+ & $\widehat R(\gamma_e)$ & $\widehat R(\gamma_x)$ & $\widehat R(\mu)$ & ESS$(\mu)$ & MCSE$(\mu)$\\\midrule
+\input{tables/diagnostics.tex}
+\end{tabular}
+\end{table}
+Data1's $\widehat R$ near 1.06 and ESS near 31 limit interval precision. The longer run supports the point estimate; trace stability alone does not establish full convergence.
+
+\newpage
+\section{Discussion and conclusion}
+In TP1, direct inversion fails because weak blur frequencies amplify noise. The quadratic penalty stabilises those frequencies while preserving DC. Our visual parameters are close to the squared-error oracle values, although the three distances prefer different compromises.
+
+In TP2, Gibbs sampling estimates the image and noise precisions without using the reference to choose $\mu$. The Data2 gradient-prior mean reaches $\Delta_2=0.03206$, close to its 0.03001 oracle. Data1 retains grain because noise is underestimated. The Laplacian penalty improves both datasets, reaching 0.01701 and 0.02862. Automatic hyperparameter estimation therefore remains dependent on the image model.
+
+These conclusions apply to the supplied observations, known PSFs, periodic approximation and tested penalties. Periodic boundaries can create artefacts, quadratic smoothing can attenuate edges, and oracle selection requires an unavailable reference in ordinary applications. Stable point estimates also do not imply precise posterior intervals from short chains.
+
+\subsection*{Reproducibility and question coverage}
+The MATLAB entry points are \path{Lab1/code/deconvWH.m} and \path{Lab2/code/lab2_main.m}; full outputs remain in the lab folders. The report's \path{scripts/build_tables.py} reads measured results, and \path{scripts/export_report_figures.m} generates figures. TP1 Q1--Q8 are covered in Sections 1--8; TP2 Q1--Q7 and its implementation are covered in Sections 9--13~\cite{tp1,tp2}.
+
+\begingroup\footnotesize
+\bibliographystyle{unsrt}
+\bibliography{references}
+\endgroup
+\end{document}
